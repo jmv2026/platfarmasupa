@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getAuthContext } from '@/lib/supabase/session';
+import { fetchAllRowsFast } from '@/lib/supabase/pagination';
 import AppHeader from '@/components/navigation/app-header';
 import ConfiguracaoTabs from './configuracao-tabs';
 import type { LogItem } from './log-tab';
@@ -29,6 +30,7 @@ export default async function ConfiguracaoPage() {
     { data: temposList },
     { data: trackingListRaw },
     { data: configuracoesList },
+    stockAtualList,
     { data: logsList },
   ] = await Promise.all([
     supabase.from('users').select('*').order('created_at', { ascending: false }),
@@ -42,6 +44,12 @@ export default async function ConfiguracaoPage() {
       .order('created_at', { ascending: false })
       .limit(1000),
     supabase.from('configuracoes').select('*'),
+    fetchAllRowsFast<any>((from, to, countMode) =>
+      supabase
+        .from('vw_stock_atual')
+        .select('cliente_id, cliente_sigla, cliente_nome, artigo_id, artigo_cli, descricao, stock', countMode ? { count: countMode } : undefined)
+        .range(from, to)
+    , 2000),
     supabase
       .from('log')
       .select('id, user_id, nome, email, role, cliente_id, cliente_sigla, empresa, tipo_movimento, data, hora, ip_address, user_agent, observacoes, created_at')
@@ -97,6 +105,7 @@ export default async function ConfiguracaoPage() {
         templateEmailRecipients={templateEmailRecipients}
         logs={(logsList as LogItem[]) || []}
         inactivityMinutes={inactivityMinutes}
+        stockAtual={(stockAtualList as any[]) || []}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/context';
@@ -72,6 +72,7 @@ interface ConfiguracaoTabsProps {
   templateEmailRecipients?: string;
   logs?: LogItem[];
   inactivityMinutes?: number;
+  stockAtual?: any[];
 }
 
 export default function ConfiguracaoTabs({
@@ -86,6 +87,7 @@ export default function ConfiguracaoTabs({
   templateEmailRecipients = '',
   logs = [],
   inactivityMinutes = 60,
+  stockAtual = [],
 }: ConfiguracaoTabsProps) {
   const router = useRouter();
   const { t, language } = useLanguage();
@@ -258,6 +260,55 @@ export default function ConfiguracaoTabs({
   const [artigosList, setArtigosList] = useState<Artigo[]>(artigos);
   const [artigoCodigo, setArtigoCodigo] = useState('');
   const [artigoClienteId, setArtigoClienteId] = useState('');
+
+  // Artigos em stock que ainda não estão registados na tabela artigos
+  const artigosEmFaltaNoStock = useMemo(() => {
+    const existingSet = new Set<string>();
+    artigosList.forEach((a) => {
+      if (a.artigo_cli) existingSet.add(String(a.artigo_cli).trim().toLowerCase());
+      if (a.artigo_id) existingSet.add(String(a.artigo_id).trim().toLowerCase());
+    });
+
+    const missingMap = new Map<
+      string,
+      {
+        cliente_id: string;
+        cliente_sigla: string;
+        artigo_id: string;
+        artigo_cli: string;
+        descricao: string;
+        stockTotal: number;
+      }
+    >();
+
+    (Array.isArray(stockAtual) ? stockAtual : []).forEach((s: any) => {
+      const cod = String(s.artigo_id || '').trim();
+      if (!cod) return;
+      const cli = String(s.artigo_cli || '').trim();
+      if (existingSet.has(cod.toLowerCase()) || (cli && existingSet.has(cli.toLowerCase()))) {
+        return;
+      }
+      const key = `${s.cliente_id || s.cliente_sigla || ''}__${cod.toLowerCase()}`;
+      const existing = missingMap.get(key);
+      if (!existing) {
+        missingMap.set(key, {
+          cliente_id: s.cliente_id || '',
+          cliente_sigla: s.cliente_sigla || '-',
+          artigo_id: cod,
+          artigo_cli: cli || `${s.cliente_sigla || ''}-${cod}`,
+          descricao: s.descricao || '',
+          stockTotal: Number(s.stock) || 0,
+        });
+      } else {
+        existing.stockTotal += Number(s.stock) || 0;
+        if (!existing.descricao && s.descricao) existing.descricao = s.descricao;
+      }
+    });
+
+    return Array.from(missingMap.values()).sort((a, b) =>
+      a.cliente_sigla.localeCompare(b.cliente_sigla) || a.artigo_id.localeCompare(b.artigo_id)
+    );
+  }, [stockAtual, artigosList]);
   const [artigoDescricao, setArtigoDescricao] = useState('');
   const [artigoTipo, setArtigoTipo] = useState<TipoArtigo>('MH');
   const [artigoArmazenamento, setArtigoArmazenamento] = useState<TipoArmazenamento>('TC');
@@ -1456,6 +1507,79 @@ export default function ConfiguracaoTabs({
         {/* ========================================================================= */}
         {visitedTabs.has('artigos') && (
           <div className={activeTab === 'artigos' ? 'block space-y-8' : 'hidden'}>
+            {/* Nova Janela: Artigos em Stock Não Registados na Tabela Artigos */}
+            <div className="bg-surface-container-lowest border border-amber-300/70 rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-outline-variant/20">
+                <div>
+                  <h3 className="text-base font-bold font-headline text-on-surface flex items-center gap-2">
+                    <span className="material-symbols-outlined text-amber-600">warning</span>
+                    Artigos em Stock Não Registados na Tabela Artigos
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      {artigosEmFaltaNoStock.length}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-on-surface-variant mt-0.5">
+                    Artigos com stock ativo que ainda não possuem ficha criada na tabela <code>public.artigos</code>.
+                  </p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto max-h-[340px] rounded-xl border border-outline-variant/30">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="sticky top-0 z-10 bg-slate-100 text-slate-600 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Cliente</th>
+                      <th className="py-2 px-3">Código Artigo</th>
+                      <th className="py-2 px-3">artigo_cli</th>
+                      <th className="py-2 px-3">Descrição</th>
+                      <th className="py-2 px-3 text-right">Stock</th>
+                      <th className="py-2 px-3 text-center">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-800">
+                    {artigosEmFaltaNoStock.length > 0 ? (
+                      artigosEmFaltaNoStock.map((item) => (
+                        <tr key={`${item.cliente_sigla}-${item.artigo_id}`} className="hover:bg-amber-50/40 transition-colors">
+                          <td className="py-2 px-3">
+                            <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 text-slate-800">
+                              {item.cliente_sigla}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 font-mono font-bold">{item.artigo_id}</td>
+                          <td className="py-2 px-3 font-mono text-slate-600">{item.artigo_cli}</td>
+                          <td className="py-2 px-3">{item.descricao || '-'}</td>
+                          <td className="py-2 px-3 text-right font-mono font-semibold">
+                            {item.stockTotal.toLocaleString('pt-PT')} un
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setArtigoClienteId(item.cliente_id);
+                                setArtigoCodigo(item.artigo_id);
+                                setArtigoDescricao(item.descricao || '');
+                                setShowNovoArtigoForm(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sermail-green hover:bg-sermail-green-dark text-white transition-colors cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-sm">add</span>
+                              <span>Registar Artigo</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={6} className="py-6 text-center text-emerald-700 font-semibold">
+                          Todos os artigos em stock já se encontram registados na tabela artigos.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             {/* Janela / Formulário Novo Artigo (Colapsável e Compacto para Reduzir Altura) */}
             <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 sm:p-5 shadow-sm transition-all">
               <div className="flex items-center justify-between gap-4">
@@ -1666,7 +1790,6 @@ export default function ConfiguracaoTabs({
               )}
             </div>
 
-            {/* Janela de Importação em Lote de Artigos (TXT / XLSX) */}
             {/* Janela de Importação em Lote de Artigos (TXT / XLSX) */}
             <ImportacaoArtigosCard
               clients={clients}
