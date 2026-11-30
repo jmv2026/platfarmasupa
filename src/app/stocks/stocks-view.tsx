@@ -1229,8 +1229,13 @@ export default function StocksView({
                   : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
                   }`}
               >
-                <span className={`material-symbols-outlined text-base ${activeTab === 'stock_zero' ? 'text-rose-600' : 'text-slate-400'}`}>
-                  remove_shopping_cart
+                <span className="relative inline-flex items-center justify-center w-5 h-5">
+                  <span className={`material-symbols-outlined text-base ${activeTab === 'stock_zero' ? 'text-rose-600' : 'text-slate-400'}`}>
+                    shopping_cart
+                  </span>
+                  <span className="material-symbols-outlined text-[18px] font-black text-rose-600 absolute inset-0 flex items-center justify-center pointer-events-none">
+                    close
+                  </span>
                 </span>
                 {t.stocks.tabStockZero || 'Artigos com Stock 0'}
                 <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">

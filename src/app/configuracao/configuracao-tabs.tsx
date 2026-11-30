@@ -257,9 +257,10 @@ export default function ConfiguracaoTabs({
   // Estados Formulário Artigo
   const [artigosList, setArtigosList] = useState<Artigo[]>(artigos);
   const [artigoCodigo, setArtigoCodigo] = useState('');
+  const [artigoClienteId, setArtigoClienteId] = useState('');
   const [artigoDescricao, setArtigoDescricao] = useState('');
   const [artigoTipo, setArtigoTipo] = useState<TipoArtigo>('MH');
-  const [artigoArmazenamento, setArtigoArmazenamento] = useState<TipoArmazenamento>('TA');
+  const [artigoArmazenamento, setArtigoArmazenamento] = useState<TipoArmazenamento>('TC');
   const [artigoPva, setArtigoPva] = useState('');
   const [artigoLote, setArtigoLote] = useState(true);
   const [artigoSerie, setArtigoSerie] = useState(false);
@@ -389,8 +390,13 @@ export default function ConfiguracaoTabs({
     setLoading(true);
     setFeedback(null);
     try {
+      const selectedCli = clients.find((c) => c.id === artigoClienteId);
+      const cliPrefix = selectedCli?.cli_primavera?.trim() || selectedCli?.sigla?.trim() || '';
+      const computedArtigoCli = cliPrefix && artigoCodigo ? `${cliPrefix}-${artigoCodigo}` : artigoCodigo;
+
       const res = await criarArtigoAction({
         artigo_id: artigoCodigo,
+        artigo_cli: computedArtigoCli,
         descricao: artigoDescricao,
         id_tipo_artigo: TIPO_ARTIGO_ID_MAP[artigoTipo],
         tipo_armazenamento: artigoArmazenamento,
@@ -411,7 +417,7 @@ export default function ConfiguracaoTabs({
         setArtigoCodigo('');
         setArtigoDescricao('');
         setArtigoTipo('MH');
-        setArtigoArmazenamento('TA');
+        setArtigoArmazenamento('TC');
         setArtigoPva('');
         setArtigoLote(true);
         setArtigoSerie(false);
@@ -1505,6 +1511,25 @@ export default function ConfiguracaoTabs({
               {showNovoArtigoForm && (
                 <form id="novo-artigo-form" onSubmit={handleSubmitArtigo} className="mt-4 pt-4 border-t border-outline-variant/20 space-y-4 animate-in fade-in duration-200">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div className="lg:col-span-2">
+                      <label className="block text-[11px] font-semibold text-on-surface mb-1">
+                        Cliente <span className="text-rose-600">*</span>
+                      </label>
+                      <select
+                        value={artigoClienteId}
+                        onChange={(e) => setArtigoClienteId(e.target.value)}
+                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-2.5 py-1.5 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary cursor-pointer"
+                        required
+                      >
+                        <option value="">-- Selecionar Cliente --</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            [{c.cli_primavera || c.sigla}] {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div className="lg:col-span-1">
                       <label className="block text-[11px] font-semibold text-on-surface mb-1">
                         {t.configuracao.articleCode} <span className="text-rose-600">*</span>
@@ -1519,7 +1544,24 @@ export default function ConfiguracaoTabs({
                       />
                     </div>
 
-                    <div className="lg:col-span-3">
+                    <div className="lg:col-span-1">
+                      <label className="block text-[11px] font-semibold text-on-surface mb-1">
+                        artigo_cli (Auto)
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        value={(() => {
+                          const c = clients.find((cl) => cl.id === artigoClienteId);
+                          const prefix = c?.cli_primavera?.trim() || c?.sigla?.trim() || '';
+                          return prefix && artigoCodigo ? `${prefix}-${artigoCodigo}` : artigoCodigo;
+                        })()}
+                        placeholder="cli_primavera-artigo_id"
+                        className="w-full bg-slate-100 border border-outline-variant/40 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-mono font-bold cursor-not-allowed"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-2">
                       <label className="block text-[11px] font-semibold text-on-surface mb-1">
                         {t.configuracao.articleDesc} <span className="text-rose-600">*</span>
                       </label>

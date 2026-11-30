@@ -404,6 +404,7 @@ export async function criarArtigoAction(input: {
       .from('artigos')
       .insert({
         artigo_id: codigoFormatado,
+        artigo_cli: input.artigo_cli ? input.artigo_cli.trim().toUpperCase() : codigoFormatado,
         descricao: input.descricao.trim(),
         id_tipo_artigo: input.id_tipo_artigo,
         tipo_armazenamento: input.tipo_armazenamento,
