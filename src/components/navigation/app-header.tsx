@@ -15,6 +15,7 @@ export type NavTab =
   | 'pedidos'
   | 'historico-pedidos'
   | 'logistica-inversa'
+  | 'valorizacao'
   | 'proc-pedidos'
   | 'configuracao';
 
@@ -45,6 +46,7 @@ function resolveTabFromPathname(pathname: string): NavTab {
   if (lower.includes('/stocks')) return 'stocks';
   if (lower.includes('/proc_pedidos') || lower.includes('/proc-pedidos')) return 'proc-pedidos';
   if (lower.includes('/logistica-inversa') || lower.includes('/logistica_inversa')) return 'logistica-inversa';
+  if (lower.includes('/valorizacao')) return 'valorizacao';
   if (lower.includes('/historico-pedidos')) return 'historico-pedidos';
   if (lower.includes('/pedidos')) return 'pedidos';
   if (lower.includes('/configuracao')) return 'configuracao';
@@ -187,6 +189,16 @@ function HeaderBarUI({
       href: '/logistica-inversa',
       icon: 'assignment_return',
       label: t.nav.logisticaInversa,
+      visible:
+        userProfile?.role === 'admin' ||
+        userProfile?.role === 'gestor' ||
+        userProfile?.role === 'user3',
+    },
+    {
+      tab: 'valorizacao',
+      href: '/valorizacao',
+      icon: 'euro',
+      label: 'Valorização',
       visible: true,
     },
     {

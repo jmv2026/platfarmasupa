@@ -26,6 +26,11 @@ export default async function LogisticaInversaPage() {
     redirect('/login');
   }
 
+  const userRole = profile?.role;
+  if (userRole !== 'admin' && userRole !== 'gestor' && userRole !== 'user3') {
+    redirect('/dashboard');
+  }
+
   let clientsQuery = supabase.from('clientes').select('*').eq('ativo', true).order('name');
   let destinosQuery = supabase.from('destinos').select('*').eq('ativo', true).order('codigo');
   let pedidosRecolhaQuery = supabase
