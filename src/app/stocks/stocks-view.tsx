@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/context';
 import { apagarLinhaStockAction, editarLinhaStockAction } from './actions';
@@ -111,6 +111,8 @@ export default function StocksView({
   const [selectedArmazenamento, setSelectedArmazenamento] = useState<string>('todos');
   const [selectedTipoArtigo, setSelectedTipoArtigo] = useState<string>('todos');
   const [selectedTipoArmazem, setSelectedTipoArmazem] = useState<string>('todos');
+  const [selectedArtigoFilter, setSelectedArtigoFilter] = useState<string>('todos');
+  const [expandedArtigoKey, setExpandedArtigoKey] = useState<string | null>(null);
 
   const isAdmin =
     currentUserProfile?.role === 'admin' ||
@@ -172,13 +174,13 @@ export default function StocksView({
           prev.map((s) =>
             s.stock_id === editingStock.stock_id
               ? {
-                  ...s,
-                  artigo_id: editForm.artigo_id.trim().toUpperCase(),
-                  lote: editForm.lote ? editForm.lote.trim() : null,
-                  validade: editForm.validade || null,
-                  armazem_loc: editForm.armazem_loc ? editForm.armazem_loc.trim() : s.armazem_loc,
-                  stock: editForm.stock,
-                }
+                ...s,
+                artigo_id: editForm.artigo_id.trim().toUpperCase(),
+                lote: editForm.lote ? editForm.lote.trim() : null,
+                validade: editForm.validade || null,
+                armazem_loc: editForm.armazem_loc ? editForm.armazem_loc.trim() : s.armazem_loc,
+                stock: editForm.stock,
+              }
               : s
           )
         );
@@ -285,22 +287,20 @@ export default function StocksView({
       <button
         type="button"
         onClick={() => handleToggleSort(field)}
-        className={`group inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold transition-all text-left select-none cursor-pointer border shadow-2xs ${
-          isCurrent
-            ? 'bg-lime-200 hover:bg-lime-300/80 text-lime-950 border-lime-400 ring-1 ring-lime-400/50 shadow-xs'
-            : 'bg-lime-100 hover:bg-lime-200/80 text-lime-900 border-lime-200/90'
-        }`}
+        className={`group inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold transition-all text-left select-none cursor-pointer border shadow-2xs ${isCurrent
+          ? 'bg-lime-200 hover:bg-lime-300/80 text-lime-950 border-lime-400 ring-1 ring-lime-400/50 shadow-xs'
+          : 'bg-lime-100 hover:bg-lime-200/80 text-lime-900 border-lime-200/90'
+          }`}
         title={`Clique para alternar ordenação por ${label} (${isCurrent && isAsc ? 'decrescente' : 'crescente'})`}
       >
         <span className="leading-tight">{label}</span>
         <span
-          className={`material-symbols-outlined transition-transform duration-200 shrink-0 ${
-            isCurrent
-              ? isAsc
-                ? 'text-lime-950 transform rotate-0'
-                : 'text-lime-950 transform rotate-180'
-              : 'text-lime-700/80 group-hover:text-lime-900'
-          }`}
+          className={`material-symbols-outlined transition-transform duration-200 shrink-0 ${isCurrent
+            ? isAsc
+              ? 'text-lime-950 transform rotate-0'
+              : 'text-lime-950 transform rotate-180'
+            : 'text-lime-700/80 group-hover:text-lime-900'
+            }`}
           style={{ fontSize: '13px' }}
         >
           {isCurrent ? 'arrow_upward' : 'swap_vert'}
@@ -510,8 +510,25 @@ export default function StocksView({
       }
     });
 
-    return Array.from(map.values()).sort((a, b) => compareStockItems(a, b, tabSorts.artigos));
-  }, [filteredStockAtual, tabSorts.artigos]);
+    const targetFilter = selectedArtigoFilter !== 'todos' ? selectedArtigoFilter.trim().toLowerCase() : '';
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (targetFilter) {
+        const aId = a.artigo_id.toLowerCase();
+        const bId = b.artigo_id.toLowerCase();
+        const aExact = aId === targetFilter;
+        const bExact = bId === targetFilter;
+        if (aExact && !bExact) return -1;
+        if (!aExact && bExact) return 1;
+
+        const aStarts = aId.startsWith(targetFilter);
+        const bStarts = bId.startsWith(targetFilter);
+        if (aStarts && !bStarts) return -1;
+        if (!aStarts && bStarts) return 1;
+      }
+      return compareStockItems(a, b, tabSorts.artigos);
+    });
+  }, [filteredStockAtual, tabSorts.artigos, selectedArtigoFilter]);
 
   // Lotes para Alerta de Validade (FEFO com suporte a ordenação dinâmica por cabeçalho)
   const lotesValidade = useMemo(() => {
@@ -914,21 +931,18 @@ export default function StocksView({
                   Dispositivos Médicos
                 </span>
               </div>
-              <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${
-                artigosAlertaValidadeDM > 0 ? 'bg-rose-50 text-rose-600 border-rose-200/60' : 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
-              }`}>
+              <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${artigosAlertaValidadeDM > 0 ? 'bg-rose-50 text-rose-600 border-rose-200/60' : 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
+                }`}>
                 <span className="material-symbols-outlined text-sm">block</span>
               </div>
             </div>
             <div className="flex items-baseline justify-between gap-1 flex-wrap">
-              <span className={`text-lg sm:text-xl font-extrabold font-headline leading-none ${
-                artigosAlertaValidadeDM > 0 ? 'text-rose-600' : 'text-emerald-700'
-              }`}>
+              <span className={`text-lg sm:text-xl font-extrabold font-headline leading-none ${artigosAlertaValidadeDM > 0 ? 'text-rose-600' : 'text-emerald-700'
+                }`}>
                 {artigosAlertaValidadeDM}
               </span>
-              <span className={`text-[9.5px] font-semibold flex items-center gap-0.5 leading-tight ${
-                artigosAlertaValidadeDM > 0 ? 'text-rose-800' : 'text-emerald-800'
-              }`}>
+              <span className={`text-[9.5px] font-semibold flex items-center gap-0.5 leading-tight ${artigosAlertaValidadeDM > 0 ? 'text-rose-800' : 'text-emerald-800'
+                }`}>
                 <span className="material-symbols-outlined text-[10px] shrink-0">error</span>
                 <span>{t.stocks.expired}</span>
               </span>
@@ -946,21 +960,18 @@ export default function StocksView({
                   Dermocosméticos, Suplementos
                 </span>
               </div>
-              <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${
-                artigosAlertaValidadeDCSA > 0 ? 'bg-rose-50 text-rose-600 border-rose-200/60' : 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
-              }`}>
+              <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${artigosAlertaValidadeDCSA > 0 ? 'bg-rose-50 text-rose-600 border-rose-200/60' : 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
+                }`}>
                 <span className="material-symbols-outlined text-sm">block</span>
               </div>
             </div>
             <div className="flex items-baseline justify-between gap-1 flex-wrap">
-              <span className={`text-lg sm:text-xl font-extrabold font-headline leading-none ${
-                artigosAlertaValidadeDCSA > 0 ? 'text-rose-600' : 'text-emerald-700'
-              }`}>
+              <span className={`text-lg sm:text-xl font-extrabold font-headline leading-none ${artigosAlertaValidadeDCSA > 0 ? 'text-rose-600' : 'text-emerald-700'
+                }`}>
                 {artigosAlertaValidadeDCSA}
               </span>
-              <span className={`text-[9.5px] font-semibold flex items-center gap-0.5 leading-tight ${
-                artigosAlertaValidadeDCSA > 0 ? 'text-rose-800' : 'text-emerald-800'
-              }`}>
+              <span className={`text-[9.5px] font-semibold flex items-center gap-0.5 leading-tight ${artigosAlertaValidadeDCSA > 0 ? 'text-rose-800' : 'text-emerald-800'
+                }`}>
                 <span className="material-symbols-outlined text-[10px] shrink-0">error</span>
                 <span>{t.stocks.expired}</span>
               </span>
@@ -978,21 +989,18 @@ export default function StocksView({
                   Medicamentos Uso Humano
                 </span>
               </div>
-              <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${
-                artigosAlertaValidadeMH > 0 ? 'bg-amber-50 text-amber-600 border-amber-200/60' : 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
-              }`}>
+              <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${artigosAlertaValidadeMH > 0 ? 'bg-amber-50 text-amber-600 border-amber-200/60' : 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
+                }`}>
                 <span className="material-symbols-outlined text-sm">warning</span>
               </div>
             </div>
             <div className="flex items-baseline justify-between gap-1 flex-wrap">
-              <span className={`text-lg sm:text-xl font-extrabold font-headline leading-none ${
-                artigosAlertaValidadeMH > 0 ? 'text-amber-600' : 'text-emerald-700'
-              }`}>
+              <span className={`text-lg sm:text-xl font-extrabold font-headline leading-none ${artigosAlertaValidadeMH > 0 ? 'text-amber-600' : 'text-emerald-700'
+                }`}>
                 {artigosAlertaValidadeMH}
               </span>
-              <span className={`text-[9.5px] font-semibold flex items-center gap-0.5 leading-tight ${
-                artigosAlertaValidadeMH > 0 ? 'text-amber-800' : 'text-emerald-800'
-              }`}>
+              <span className={`text-[9.5px] font-semibold flex items-center gap-0.5 leading-tight ${artigosAlertaValidadeMH > 0 ? 'text-amber-800' : 'text-emerald-800'
+                }`}>
                 <span className="material-symbols-outlined text-[10px] shrink-0">schedule</span>
                 <span>{t.stocks.inRisk} (&lt; 180d)</span>
               </span>
@@ -1161,11 +1169,10 @@ export default function StocksView({
             <div className="flex items-center gap-2 overflow-x-auto">
               <button
                 onClick={() => handleSelectTab('pedidos')}
-                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                  activeTab === 'pedidos'
-                    ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
-                }`}
+                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'pedidos'
+                  ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
+                  }`}
               >
                 <span className={`material-symbols-outlined text-base ${activeTab === 'pedidos' ? 'text-sermail-green' : 'text-slate-400'}`}>shopping_cart_checkout</span>
                 {t.stocks.tabVenda}
@@ -1176,11 +1183,10 @@ export default function StocksView({
 
               <button
                 onClick={() => handleSelectTab('consolidado')}
-                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                  activeTab === 'consolidado'
-                    ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
-                }`}
+                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'consolidado'
+                  ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
+                  }`}
               >
                 <span className={`material-symbols-outlined text-base ${activeTab === 'consolidado' ? 'text-sermail-green' : 'text-slate-400'}`}>inventory</span>
                 {t.stocks.tabConsolidado}
@@ -1191,11 +1197,10 @@ export default function StocksView({
 
               <button
                 onClick={() => handleSelectTab('artigos')}
-                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                  activeTab === 'artigos'
-                    ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
-                }`}
+                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'artigos'
+                  ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
+                  }`}
               >
                 <span className={`material-symbols-outlined text-base ${activeTab === 'artigos' ? 'text-sermail-green' : 'text-slate-400'}`}>category</span>
                 {t.stocks.tabArtigos}
@@ -1206,11 +1211,10 @@ export default function StocksView({
 
               <button
                 onClick={() => handleSelectTab('validade')}
-                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                  activeTab === 'validade'
-                    ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
-                }`}
+                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'validade'
+                  ? 'border-sermail-green text-sermail-green-dark bg-white rounded-t-xl shadow-2xs'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
+                  }`}
               >
                 <span className={`material-symbols-outlined text-base ${activeTab === 'validade' ? 'text-sermail-green' : 'text-slate-400'}`}>notification_important</span>
                 {t.stocks.tabValidades}
@@ -1220,11 +1224,10 @@ export default function StocksView({
               </button>
               <button
                 onClick={() => handleSelectTab('stock_zero')}
-                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                  activeTab === 'stock_zero'
-                    ? 'border-rose-600 text-rose-700 bg-white rounded-t-xl shadow-2xs'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
-                }`}
+                className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'stock_zero'
+                  ? 'border-rose-600 text-rose-700 bg-white rounded-t-xl shadow-2xs'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 rounded-t-xl'
+                  }`}
               >
                 <span className={`material-symbols-outlined text-base ${activeTab === 'stock_zero' ? 'text-rose-600' : 'text-slate-400'}`}>
                   remove_shopping_cart
@@ -1290,7 +1293,7 @@ export default function StocksView({
                           }
                         }
                         const isBelowThreshold = days !== null && threshold !== null && days <= threshold;
-                        
+
                         const rowClass = isBelowThreshold
                           ? "bg-amber-200/50 hover:bg-amber-200/70 transition-colors"
                           : "hover:bg-surface-container/30 transition-colors";
@@ -1311,13 +1314,12 @@ export default function StocksView({
                             </td>
                             <td className="py-1 px-3">
                               <span
-                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                                  item.tipo_armazenamento === 'TF'
-                                    ? 'bg-cyan-100 text-cyan-800'
-                                    : item.tipo_armazenamento === 'TC'
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${item.tipo_armazenamento === 'TF'
+                                  ? 'bg-cyan-100 text-cyan-800'
+                                  : item.tipo_armazenamento === 'TC'
                                     ? 'bg-amber-100 text-amber-800'
                                     : 'bg-slate-100 text-slate-800'
-                                }`}
+                                  }`}
                               >
                                 <span className="material-symbols-outlined text-[12px]">
                                   {item.tipo_armazenamento === 'TF' ? 'ac_unit' : 'thermostat'}
@@ -1392,11 +1394,10 @@ export default function StocksView({
 
               {stockFeedback && (
                 <div
-                  className={`p-3.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold ${
-                    stockFeedback.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      : 'bg-rose-50 text-rose-800 border border-rose-200'
-                  }`}
+                  className={`p-3.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold ${stockFeedback.type === 'success'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                    }`}
                 >
                   <span className="material-symbols-outlined text-base">
                     {stockFeedback.type === 'success' ? 'check_circle' : 'error'}
@@ -1445,75 +1446,74 @@ export default function StocksView({
                           }
                         }
                         const isBelowThreshold = days !== null && threshold !== null && days <= threshold;
-                        
+
                         const rowClass = isBelowThreshold
                           ? "bg-amber-200/50 hover:bg-amber-200/70 transition-colors"
                           : "hover:bg-surface-container/30 transition-colors";
 
                         return (
-                        <tr key={item.stock_id || idx} className={rowClass}>
-                          <td className="py-1 px-3">
-                            <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-secondary-container text-on-secondary-container">
-                              {item.cliente_sigla}
-                            </span>
-                          </td>
-                          <td className="py-1 px-3 font-mono font-medium">{item.artigo_id}</td>
-                          <td className="py-1 px-3 font-medium">{item.descricao || '-'}</td>
-                          <td className="py-1 px-3 font-mono text-secondary font-semibold">
-                            {item.lote}
-                          </td>
-                          <td className="py-1 px-3 font-mono text-on-surface-variant">
-                            {formatDisplayDate(item.validade)}
-                          </td>
-                          <td className="py-1 px-3 font-mono font-semibold text-secondary-600">
-                            {item.armazem_loc}
-                          </td>
-                          <td className="py-1 px-3">
-                            <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                                item.tipo_armazem === '01'
+                          <tr key={item.stock_id || idx} className={rowClass}>
+                            <td className="py-1 px-3">
+                              <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-secondary-container text-on-secondary-container">
+                                {item.cliente_sigla}
+                              </span>
+                            </td>
+                            <td className="py-1 px-3 font-mono font-medium">{item.artigo_id}</td>
+                            <td className="py-1 px-3 font-medium">{item.descricao || '-'}</td>
+                            <td className="py-1 px-3 font-mono text-secondary font-semibold">
+                              {item.lote}
+                            </td>
+                            <td className="py-1 px-3 font-mono text-on-surface-variant">
+                              {formatDisplayDate(item.validade)}
+                            </td>
+                            <td className="py-1 px-3 font-mono font-semibold text-secondary-600">
+                              {item.armazem_loc}
+                            </td>
+                            <td className="py-1 px-3">
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${item.tipo_armazem === '01'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : item.tipo_armazem === '05'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : item.tipo_armazem === '02'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : item.tipo_armazem === '09'
-                                  ? 'bg-purple-100 text-purple-800'
-                                  : item.tipo_armazem === '10'
-                                  ? 'bg-indigo-100 text-indigo-800'
-                                  : 'bg-slate-100 text-slate-800'
-                              }`}
-                            >
-                              {item.armazem_descricao || `Armazém ${item.tipo_armazem}`}
-                            </span>
-                          </td>
-                          <td className="py-1 px-3 text-right font-bold text-sm text-secondary font-mono">
-                            {Number(item.stock).toLocaleString('pt-PT')}{' '}
-                            <span className="text-xs font-normal text-on-surface-variant">un</span>
-                          </td>
-                          {isAdmin && (
-                            <td className="py-1 px-3 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEdit(item)}
-                                  className="w-6 h-6 rounded text-slate-500 hover:text-secondary hover:bg-surface-container flex items-center justify-center transition-colors cursor-pointer"
-                                  title="Editar linha de stock"
-                                >
-                                  <span className="material-symbols-outlined text-sm">edit</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setDeletingStock(item)}
-                                  className="w-6 h-6 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                                  title="Apagar linha de stock"
-                                >
-                                  <span className="material-symbols-outlined text-sm">delete</span>
-                                </button>
-                              </div>
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : item.tipo_armazem === '02'
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : item.tipo_armazem === '09'
+                                        ? 'bg-purple-100 text-purple-800'
+                                        : item.tipo_armazem === '10'
+                                          ? 'bg-indigo-100 text-indigo-800'
+                                          : 'bg-slate-100 text-slate-800'
+                                  }`}
+                              >
+                                {item.armazem_descricao || `Armazém ${item.tipo_armazem}`}
+                              </span>
                             </td>
-                          )}
-                        </tr>
+                            <td className="py-1 px-3 text-right font-bold text-sm text-secondary font-mono">
+                              {Number(item.stock).toLocaleString('pt-PT')}{' '}
+                              <span className="text-xs font-normal text-on-surface-variant">un</span>
+                            </td>
+                            {isAdmin && (
+                              <td className="py-1 px-3 text-center whitespace-nowrap">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEdit(item)}
+                                    className="w-6 h-6 rounded text-slate-500 hover:text-secondary hover:bg-surface-container flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Editar linha de stock"
+                                  >
+                                    <span className="material-symbols-outlined text-sm">edit</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingStock(item)}
+                                    className="w-6 h-6 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Apagar linha de stock"
+                                  >
+                                    <span className="material-symbols-outlined text-sm">delete</span>
+                                  </button>
+                                </div>
+                              </td>
+                            )}
+                          </tr>
                         );
                       })
                     ) : (
@@ -1535,14 +1535,71 @@ export default function StocksView({
           {/* TAB 3: Resumo por Artigo */}
           {visitedTabs.has('artigos') && (
             <div className={activeTab === 'artigos' ? 'block space-y-4' : 'hidden'}>
-              <div className="pb-3 border-b border-outline-variant/15">
-                <h3 className="text-sm font-bold text-on-surface flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary">category</span>
-                  Stock Total Agregado por Artigo
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-0.5">
-                  Consolidação do stock total em todos os armazéns e lotes para cada artigo.
-                </p>
+              <div className="pb-3 border-b border-outline-variant/15 space-y-3">
+                <div>
+                  <h3 className="text-sm font-bold text-on-surface flex items-center gap-2">
+                    <span className="material-symbols-outlined text-secondary">category</span>
+                    Stock Total Agregado por Artigo
+                  </h3>
+                  <p className="text-xs text-on-surface-variant mt-0.5">
+                    Consolidação do stock total em todos os armazéns e lotes para cada artigo.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="stocks-artigo-code-input" className="text-xs font-bold text-slate-700 whitespace-nowrap">
+                    Artigo:
+                  </label>
+                  <input
+                    id="stocks-artigo-code-input"
+                    type="text"
+                    value={selectedArtigoFilter === 'todos' ? '' : selectedArtigoFilter}
+                    onChange={(e) => {
+                      const val = e.target.value.trim();
+                      if (!val) {
+                        setSelectedArtigoFilter('todos');
+                        return;
+                      }
+                      const exactMatch = filteredStockAtual.find(
+                        (s) => s.artigo_id.toLowerCase() === val.toLowerCase()
+                      );
+                      setSelectedArtigoFilter(exactMatch ? exactMatch.artigo_id : val);
+                    }}
+                    placeholder="Código..."
+                    className="w-32 sm:w-36 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-sermail-green shrink-0"
+                    title="Introduza diretamente o código do artigo"
+                  />
+                  <select
+                    id="stocks-artigo-filter"
+                    value={selectedArtigoFilter}
+                    onChange={(e) => setSelectedArtigoFilter(e.target.value)}
+                    className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sermail-green max-w-[280px] sm:max-w-[380px] truncate cursor-pointer"
+                  >
+                    <option value="todos">-- Todos os Artigos --</option>
+                    {Array.from(
+                      new Map(
+                        filteredStockAtual.map((s) => [s.artigo_id, s.descricao || ''])
+                      ).entries()
+                    )
+                      .sort((a, b) => a[0].localeCompare(b[0]))
+                      .map(([cod, desc]) => (
+                        <option key={cod} value={cod}>
+                          {desc ? `${cod} — ${desc}` : cod}
+                        </option>
+                      ))}
+                  </select>
+                  {selectedArtigoFilter !== 'todos' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedArtigoFilter('todos')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-rose-700 bg-slate-100 hover:bg-rose-50 border border-slate-300 hover:border-rose-300 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      title="Limpar filtro e reordenar a lista"
+                    >
+                      <span className="material-symbols-outlined text-sm">filter_alt_off</span>
+                      <span>Limpar Filtro</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="overflow-x-auto overflow-y-auto max-h-[650px] rounded-xl border border-outline-variant/30 shadow-2xs relative">
@@ -1576,59 +1633,123 @@ export default function StocksView({
                           }
                         }
                         const isBelowThreshold = days !== null && threshold !== null && days <= threshold;
-                        
-                        const rowClass = isBelowThreshold
-                          ? "bg-amber-200/50 hover:bg-amber-200/70 transition-colors"
-                          : "hover:bg-surface-container/30 transition-colors";
+
+                        const rowKey = `${item.cliente_id || item.cliente_sigla}__${item.artigo_id}`;
+                        const isExpanded = expandedArtigoKey === rowKey;
+                        const lotesDoArtigo = isExpanded
+                          ? filteredStockAtual.filter(
+                            (c) =>
+                              c.artigo_id === item.artigo_id &&
+                              (c.cliente_id === item.cliente_id || c.cliente_sigla === item.cliente_sigla)
+                          )
+                          : [];
+
+                        const isSelectedArtigo =
+                          selectedArtigoFilter !== 'todos' &&
+                          item.artigo_id.toLowerCase().startsWith(selectedArtigoFilter.trim().toLowerCase());
+
+                        const rowClass = isSelectedArtigo
+                          ? "bg-teal-100/80 hover:bg-teal-200/80 transition-colors cursor-pointer"
+                          : isBelowThreshold
+                            ? "bg-amber-200/50 hover:bg-amber-200/70 transition-colors cursor-pointer"
+                            : "hover:bg-surface-container/30 transition-colors cursor-pointer";
 
                         return (
-                        <tr key={idx} className={rowClass}>
-                          <td className="py-1 px-3">
-                            <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-secondary-container text-on-secondary-container">
-                              {item.cliente_sigla}
-                            </span>
-                          </td>
-                          <td className="py-1 px-3 font-mono font-medium">{item.artigo_id}</td>
-                          <td className="py-1 px-3 font-medium">{item.descricao || '-'}</td>
-                          <td className="py-1 px-3 whitespace-nowrap">
-                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              {item.tipo_artigo ? TIPO_ARTIGO_LABELS[ID_TIPO_ARTIGO_MAP[item.tipo_artigo] || (item.tipo_artigo as TipoArtigo)] || item.tipo_artigo : '-'}
-                            </span>
-                          </td>
-                          <td className="py-1 px-3">
-                            <span
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                                item.tipo_armazenamento === 'TF'
-                                  ? 'bg-cyan-100 text-cyan-800'
-                                  : item.tipo_armazenamento === 'TC'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-slate-100 text-slate-800'
-                              }`}
+                          <Fragment key={rowKey}>
+                            <tr
+                              onClick={() => setExpandedArtigoKey(isExpanded ? null : rowKey)}
+                              className={rowClass}
+                              title="Clique para ver o detalhe de stock por lote"
                             >
-                              <span className="material-symbols-outlined text-[12px]">
-                                {item.tipo_armazenamento === 'TF' ? 'ac_unit' : 'thermostat'}
-                              </span>
-                              {TIPO_ARMAZENAMENTO_LABELS[item.tipo_armazenamento] ||
-                                item.tipo_armazenamento}
-                            </span>
-                          </td>
-                          <td className="py-1 px-3 text-center font-mono font-semibold">
-                            <span className="px-2 py-0.5 bg-surface-container rounded-full text-[11px]">
-                              {item.lotesCount.size}
-                            </span>
-                          </td>
-                          <td className="py-1 px-3 font-mono text-on-surface-variant">
-                            {formatDisplayDate(item.primeiraValidade)}
-                          </td>
-                          <td className="py-1 px-3 text-right font-mono font-semibold text-emerald-700">
-                            {item.stockVenda.toLocaleString('pt-PT')}{' '}
-                            <span className="text-[10px] text-on-surface-variant">un</span>
-                          </td>
-                          <td className="py-1 px-3 text-right font-bold text-sm text-secondary font-mono">
-                            {item.stockTotal.toLocaleString('pt-PT')}{' '}
-                            <span className="text-xs font-normal text-on-surface-variant">un</span>
-                          </td>
-                        </tr>
+                              <td className="py-1 px-3">
+                                <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-secondary-container text-on-secondary-container">
+                                  {item.cliente_sigla}
+                                </span>
+                              </td>
+                              <td className="py-1 px-3 font-mono font-medium">
+                                <span className="inline-flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-[15px] text-slate-400">
+                                    {isExpanded ? 'expand_more' : 'chevron_right'}
+                                  </span>
+                                  {item.artigo_id}
+                                </span>
+                              </td>
+                              <td className="py-1 px-3 font-medium">{item.descricao || '-'}</td>
+                              <td className="py-1 px-3 whitespace-nowrap">
+                                <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                  {item.tipo_artigo ? TIPO_ARTIGO_LABELS[ID_TIPO_ARTIGO_MAP[item.tipo_artigo] || (item.tipo_artigo as TipoArtigo)] || item.tipo_artigo : '-'}
+                                </span>
+                              </td>
+                              <td className="py-1 px-3">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${item.tipo_armazenamento === 'TF'
+                                    ? 'bg-cyan-100 text-cyan-800'
+                                    : item.tipo_armazenamento === 'TC'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-slate-100 text-slate-800'
+                                    }`}
+                                >
+                                  <span className="material-symbols-outlined text-[12px]">
+                                    {item.tipo_armazenamento === 'TF' ? 'ac_unit' : 'thermostat'}
+                                  </span>
+                                  {TIPO_ARMAZENAMENTO_LABELS[item.tipo_armazenamento] ||
+                                    item.tipo_armazenamento}
+                                </span>
+                              </td>
+                              <td className="py-1 px-3 text-center font-mono font-semibold">
+                                <span className="px-2 py-0.5 bg-surface-container rounded-full text-[11px]">
+                                  {item.lotesCount.size}
+                                </span>
+                              </td>
+                              <td className="py-1 px-3 font-mono text-on-surface-variant">
+                                {formatDisplayDate(item.primeiraValidade)}
+                              </td>
+                              <td className="py-1 px-3 text-right font-mono font-semibold text-emerald-700">
+                                {item.stockVenda.toLocaleString('pt-PT')}{' '}
+                                <span className="text-[10px] text-on-surface-variant">un</span>
+                              </td>
+                              <td className="py-1 px-3 text-right font-bold text-sm text-secondary font-mono">
+                                {item.stockTotal.toLocaleString('pt-PT')}{' '}
+                                <span className="text-xs font-normal text-on-surface-variant">un</span>
+                              </td>
+                            </tr>
+                            {isExpanded && (
+                              <tr className="bg-slate-50/90">
+                                <td colSpan={9} className="px-6 py-3 border-b border-slate-200">
+                                  <div className="rounded-lg border border-slate-200 bg-white overflow-hidden shadow-2xs">
+                                    <div className="px-3 py-1.5 bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                                      <span>Detalhe por Lote — {item.artigo_id}</span>
+                                      <span className="text-slate-500 font-normal">{lotesDoArtigo.length} linha(s)</span>
+                                    </div>
+                                    <table className="w-full text-left text-[11px] border-collapse">
+                                      <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                                        <tr>
+                                          <th className="py-1.5 px-3">Lote</th>
+                                          <th className="py-1.5 px-3">Validade</th>
+                                          <th className="py-1.5 px-3">Armazém</th>
+                                          <th className="py-1.5 px-3 text-right">Stock</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100">
+                                        {lotesDoArtigo.map((loteRow, lIdx) => (
+                                          <tr key={`${rowKey}-lote-${lIdx}`} className="hover:bg-slate-50/80">
+                                            <td className="py-1.5 px-3 font-mono font-semibold text-slate-800">{loteRow.lote || 'S/LOTE'}</td>
+                                            <td className="py-1.5 px-3 font-mono text-slate-600">
+                                              {loteRow.validade ? new Date(loteRow.validade).toLocaleDateString('pt-PT') : '-'}
+                                            </td>
+                                            <td className="py-1.5 px-3 text-slate-600">{loteRow.armazem_loc || loteRow.tipo_armazem || '-'}</td>
+                                            <td className="py-1.5 px-3 text-right font-mono font-bold text-slate-900">
+                                              {loteRow.stock.toLocaleString('pt-PT')} un
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
                         );
                       })
                     ) : (
@@ -1692,7 +1813,7 @@ export default function StocksView({
                           }
                         }
                         const isBelowThreshold = days !== null && threshold !== null && days <= threshold;
-                        
+
                         const rowClass = isBelowThreshold
                           ? "bg-amber-200/50 hover:bg-amber-200/70 transition-colors"
                           : "hover:bg-surface-container/30 transition-colors";

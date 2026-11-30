@@ -1042,18 +1042,34 @@ export default function NovoPedidoForm({
                 <label className="block text-xs font-semibold text-on-surface mb-1">
                   {t.pedidos.selectArticle}
                 </label>
-                <select
-                  value={selectedArtigoId}
-                  onChange={(e) => handleSelectArtigo(e.target.value)}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary cursor-pointer"
-                >
-                  <option value="">-- {t.pedidos.selectArticle} --</option>
-                  {availableArtigos.map((art) => (
-                    <option key={art.id} value={art.id}>
-                      {art.descricao ? `${art.codigo}\u00A0\u00A0-\u00A0\u00A0${art.descricao}` : art.codigo}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={selectedArtigoId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const exactMatch = availableArtigos.find(
+                        (art) => art.id.toLowerCase() === val.trim().toLowerCase()
+                      );
+                      handleSelectArtigo(exactMatch ? exactMatch.id : val);
+                    }}
+                    placeholder="Código..."
+                    className="w-32 sm:w-36 bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary shrink-0"
+                    title="Introduza diretamente o código do artigo"
+                  />
+                  <select
+                    value={selectedArtigoId}
+                    onChange={(e) => handleSelectArtigo(e.target.value)}
+                    className="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary cursor-pointer"
+                  >
+                    <option value="">-- {t.pedidos.selectArticle} --</option>
+                    {availableArtigos.map((art) => (
+                      <option key={art.id} value={art.id}>
+                        {art.descricao ? `${art.codigo}\u00A0\u00A0-\u00A0\u00A0${art.descricao}` : art.codigo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {/* Pull Down 2: Lote com indicação FEFO */}

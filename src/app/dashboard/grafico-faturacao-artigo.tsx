@@ -165,7 +165,7 @@ export default function GraficoFaturacaoArtigo({
 
       // Em Notas de Crédito (NC / NCE), se os valores vierem positivos na linha, aplicam-se como crédito (negativo)
       const sinal = isNotaCredito && rawQtd >= 0 && valUnit >= 0 ? -1 : 1;
-      const linhaLiquido = sinal * (rawQtd * valUnit + valAdic);
+      const linhaLiquido = sinal * (rawQtd * (valUnit + valAdic - valAbat));
       const linhaDesconto = valAbat;
       const linhaBruto = linhaLiquido + linhaDesconto;
 
