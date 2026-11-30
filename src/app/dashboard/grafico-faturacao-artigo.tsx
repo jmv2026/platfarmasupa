@@ -412,11 +412,10 @@ export default function GraficoFaturacaoArtigo({
                   setHoveredIndex(null);
                   setTopLimit(lim.id);
                 }}
-                className={`px-2 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                  topLimit === lim.id
+                className={`px-2 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${topLimit === lim.id
                     ? 'bg-white text-emerald-950 shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
-                }`}
+                  }`}
               >
                 {lim.label}
               </button>
@@ -442,11 +441,10 @@ export default function GraficoFaturacaoArtigo({
                   setHoveredIndex(null);
                   setPeriodo(opt.id);
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                  periodo === opt.id
+                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${periodo === opt.id
                     ? 'bg-lime-300 text-slate-950 shadow-xs border border-lime-400 font-bold'
                     : 'text-slate-600 hover:text-slate-900'
-                }`}
+                  }`}
               >
                 {opt.label}
               </button>
