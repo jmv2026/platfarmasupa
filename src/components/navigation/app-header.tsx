@@ -198,7 +198,7 @@ function HeaderBarUI({
       tab: 'valorizacao',
       href: '/valorizacao',
       icon: 'euro',
-      label: 'Valorização',
+      label: language === 'en' ? 'Valuation' : language === 'es' ? 'Valoración' : 'Valorização',
       visible: true,
     },
     {
@@ -222,6 +222,21 @@ function HeaderBarUI({
       {/* Top Menu Row */}
       <div className="w-full px-3 sm:px-6 min-h-14 sm:min-h-16 py-2 xl:py-1.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 sm:gap-5 min-w-0 flex-1">
+          {/* Botão Menu Mobile (< 768px) à esquerda com texto "Menu" acima */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileMenuOpen ? 'Fechar Menu Principal' : 'Abrir Menu Principal'}
+            className="md:hidden inline-flex flex-col items-center justify-center px-2 py-1 rounded-lg border border-lime-400 bg-slate-50 hover:bg-slate-100 text-sermail-green-dark transition-colors cursor-pointer shrink-0"
+          >
+            <span className="text-[9px] font-bold uppercase tracking-wider leading-none mb-0.5">Menu</span>
+            <span className="material-symbols-outlined text-lg leading-none" aria-hidden="true">
+              {mobileMenuOpen ? 'close' : 'menu'}
+            </span>
+          </button>
+
           <div className="flex flex-col items-start gap-0.5 shrink-0">
             <img
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnkcXW31nD71g-vuvCogM_z_BQZYp3SeYlcPR9lObd0zi9HRBQLH095qBoZinA-Ox1WGs2p4GnbxdG6x_SyJacxhAEC8ePoOTFdVI_u8bi5Jz8urQ-1CGoQ-GLBrcYgguObeMYGS3nk6bnr3sz5sBFS2jgvNJ4q2dD3yvulEH__TQ89del8tYF83X-KLnVQ8LmQORLqrmMFqwy3hANJ47Ndo2MfkhLHNWlMpcIv_xjQCfIXFJ6ZrBmF-2FQOqHQLzu"
@@ -239,8 +254,8 @@ function HeaderBarUI({
             </div>
           </div>
 
-          {/* Navigation Links (Desktop >= 1280px, com wrap fluido) */}
-          <nav className="hidden xl:flex items-center gap-1.5 flex-wrap" aria-label="Menu Principal">
+          {/* Navigation Links (Desktop/Tablet >= 768px, com wrap fluido) */}
+          <nav className="hidden md:flex items-center gap-1.5 flex-wrap" aria-label="Menu Principal">
             {navItems
               .filter((item) => item.visible)
               .map((item) => {
@@ -310,20 +325,6 @@ function HeaderBarUI({
               <span className="hidden lg:inline">{t.nav.alterarPassword}</span>
             </button>
           </div>
-
-          {/* Botão Menu Mobile / Janelas Estreitas (< 1280px) */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={mobileMenuOpen ? 'Fechar Menu Principal' : 'Abrir Menu Principal'}
-            className="xl:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-lime-400 bg-slate-50 hover:bg-slate-100 text-sermail-green-dark transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-xl" aria-hidden="true">
-              {mobileMenuOpen ? 'close' : 'menu'}
-            </span>
-          </button>
         </div>
       </div>
 
@@ -331,7 +332,7 @@ function HeaderBarUI({
       {mobileMenuOpen && (
         <div
           id="mobile-nav-drawer"
-          className="xl:hidden border-t border-slate-200/80 bg-white px-3 sm:px-6 py-3 shadow-inner"
+          className="md:hidden border-t border-slate-200/80 bg-white px-3 sm:px-6 py-3 shadow-inner"
         >
           <div className="sm:hidden pb-2.5 mb-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
             <div className="min-w-0">

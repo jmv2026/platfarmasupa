@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useLanguage } from '@/lib/i18n/context';
 
 interface ClientItem {
   id: string;
@@ -42,6 +43,35 @@ export default function ValorizacaoView({
   userClientId,
 }: ValorizacaoViewProps) {
   const supabase = createClient();
+  const { language } = useLanguage();
+
+  const labels = useMemo(() => {
+    if (language === 'en') {
+      return {
+        title: 'Stock Valuation',
+        subtitle: 'View all client articles and set the unit value of each article to calculate total stock valuation.',
+        totalArticles: 'Total Articles',
+        unitsInStock: 'Units in Stock',
+        totalStockValue: 'Total Stock Value',
+      };
+    }
+    if (language === 'es') {
+      return {
+        title: 'Valoración de Stock',
+        subtitle: 'Consulte todos los artículos del cliente y defina el valor unitario de cada artículo para calcular la valoración total del stock.',
+        totalArticles: 'Total de Artículos',
+        unitsInStock: 'Unidades en Stock',
+        totalStockValue: 'Valor Total del Stock',
+      };
+    }
+    return {
+      title: 'Valorização de Stock',
+      subtitle: 'Consulte todos os artigos do cliente e defina o valor unitário de cada artigo para calcular a valorização total do stock.',
+      totalArticles: 'Total de Artigos',
+      unitsInStock: 'Unidades em Stock',
+      totalStockValue: 'Valor Total do Stock',
+    };
+  }, [language]);
 
   const [selectedClientId, setSelectedClientId] = useState<string>(
     !isManagerOrAdmin && userClientId ? userClientId : 'todos'
@@ -163,10 +193,10 @@ export default function ValorizacaoView({
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold font-headline text-sermail-green-dark flex items-center gap-2">
             <span className="material-symbols-outlined text-2xl text-sermail-green">euro</span>
-            Valorização de Stock
+            {labels.title}
           </h1>
           <p className="text-xs text-slate-600 mt-0.5">
-            Consulte todos os artigos do cliente e defina o valor unitário de cada artigo para calcular a valorização total do stock.
+            {labels.subtitle}
           </p>
         </div>
       </div>
@@ -175,7 +205,7 @@ export default function ValorizacaoView({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="sermail-card p-4 flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total de Artigos</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{labels.totalArticles}</p>
             <p className="text-2xl font-extrabold font-headline text-slate-900 mt-1">
               {totais.artigos.toLocaleString('pt-PT')}
             </p>
@@ -187,7 +217,7 @@ export default function ValorizacaoView({
 
         <div className="sermail-card p-4 flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Unidades em Stock</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{labels.unitsInStock}</p>
             <p className="text-2xl font-extrabold font-headline text-slate-900 mt-1">
               {totais.unidades.toLocaleString('pt-PT')} <span className="text-xs font-normal text-slate-500">un</span>
             </p>
@@ -199,7 +229,7 @@ export default function ValorizacaoView({
 
         <div className="sermail-card p-4 flex items-center justify-between border-lime-400/70 bg-gradient-to-r from-white to-lime-50/40">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-sermail-green-dark">Valor Total do Stock</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-sermail-green-dark">{labels.totalStockValue}</p>
             <p className="text-2xl font-extrabold font-headline text-sermail-green-dark mt-1">
               {totais.valor.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
             </p>
