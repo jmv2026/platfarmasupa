@@ -16,12 +16,18 @@ export default async function PrevisaoStockPage() {
   let clientsQuery = supabase.from('clientes').select('*').eq('ativo', true).order('name');
   let stockAtualQuery = supabase.from('vw_stock_atual').select('artigo_id, artigo_cli, descricao, validade, stock, cliente_id, tipo_artigo');
 
+  // Data de corte (últimos 13 meses) para acelerar o carregamento da Previsão de Stock
+  const cutoffObj = new Date();
+  cutoffObj.setMonth(cutoffObj.getMonth() - 13);
+  const cutoffDate = cutoffObj.toISOString().split('T')[0];
+
   // Fonte exclusiva para pedidos e consumos no gráfico de previsão: view vw_pedidos
   const fetchPedidos = () =>
     fetchAllRowsFast<any>((from, to, countMode) => {
       let q = supabase
         .from('vw_pedidos')
         .select('id, documento_ref, cliente_id, data_pedido, created_at, total_linhas, total_quantidade, sigla, nome, entidade, tipo_doc, pedido_linhas', countMode ? { count: countMode } : undefined)
+        .gte('data_pedido', cutoffDate)
         .range(from, to);
       if (!isManagerOrAdmin && userClientId) {
         q = q.eq('cliente_id', userClientId);

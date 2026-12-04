@@ -26,7 +26,12 @@ export default async function DashboardPage() {
     faturacaoQuery = faturacaoQuery.eq('cliente_id', userClientId);
   }
 
-  // Buscar todas as saídas de forma paralela (sem bloquear sequencialmente)
+  // Data de corte (últimos 13 meses) para acelerar drasticamente o carregamento do Dashboard
+  const cutoffObj = new Date();
+  cutoffObj.setMonth(cutoffObj.getMonth() - 13);
+  const cutoffDate = cutoffObj.toISOString().split('T')[0];
+
+  // Buscar todas as saídas recentes de forma paralela
   const fetchSaidas = () =>
     fetchAllRowsFast<any>((from, to, countMode) => {
       let q = supabase
@@ -36,6 +41,7 @@ export default async function DashboardPage() {
           countMode ? { count: countMode } : undefined
         )
         .ilike('tipo_movimento', 'ss')
+        .gte('data', cutoffDate)
         .range(from, to);
       if (!isManagerOrAdmin && userClientId) {
         q = q.eq('cliente_id', userClientId);
@@ -69,6 +75,7 @@ export default async function DashboardPage() {
           countMode ? { count: countMode } : undefined
         )
         .or('tipo_movimento.ilike.ES,tipomovimento.ilike.ES')
+        .gte('data', cutoffDate)
         .range(from, to);
       if (!isManagerOrAdmin && userClientId) {
         q = q.eq('cliente_id', userClientId);
@@ -76,18 +83,30 @@ export default async function DashboardPage() {
       return q;
     }, 2000);
 
-  // Buscar linhas de faturação diretamente da tabela faturas para o gráfico Faturação por Artigo
+  // Buscar faturação por artigo pré-agregada na vista vw_fact_artigo (muito mais rápida que ler todas as linhas de faturas)
   const fetchFaturasLinhas = () =>
-    fetchAllRowsFast<any>((from, to, countMode) => {
-      const q = supabase
-        .from('faturas')
-        .select(
-          'doc_linha, documento_ref, data, sigla, cliente_ser, cli_primavera, artigo, descricao, lote, quantidade, valor_unitario, valor_adicional, valor_abater, tipo_doc',
-          countMode ? { count: countMode } : undefined
-        )
-        .range(from, to);
-      return q;
-    }, 2000);
+    supabase
+      .from('vw_fact_artigo')
+      .select('sigla, artigo, descricao, data, tipo_doc, quantidade, valor_adicional, valor_abater, valor_total_liquido, total_docs')
+      .gte('data', cutoffDate)
+      .then(({ data }) =>
+        (data || []).map((r: any) => ({
+          doc_linha: `${r.sigla}-${r.artigo}-${r.data}-${r.tipo_doc || ''}`,
+          documento_ref: `${r.sigla}-${r.artigo}-${r.data}`,
+          data: r.data,
+          sigla: r.sigla,
+          artigo: r.artigo,
+          descricao: r.descricao,
+          quantidade: Number(r.quantidade) || 0,
+          valor_unitario:
+            Number(r.quantidade) !== 0
+              ? (Number(r.valor_total_liquido) || 0) / Number(r.quantidade)
+              : Number(r.valor_total_liquido) || 0,
+          valor_adicional: 0,
+          valor_abater: Number(r.valor_abater) || 0,
+          tipo_doc: r.tipo_doc,
+        }))
+      );
 
   // Buscar todos os dados em paralelo
   const [
