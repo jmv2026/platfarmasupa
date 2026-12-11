@@ -24,6 +24,7 @@ export interface HistoricoFaturaItem {
   num_contribuinte?: string | null;
   total_iva?: number | string | null;
   total_merc?: number | string | null;
+  num_linha?: number | null;
   total_outros?: number | string | null;
   total_desc?: number | string | null;
   nome?: string | null;
@@ -682,7 +683,7 @@ export default function HistoricoPedidosView({
     const q = faturaSearchQuery.trim().toLowerCase();
     const selClient = selectedClientId !== 'todos' ? clients.find((c) => c.id === selectedClientId) : null;
 
-    const list = faturas.filter((f) => {
+    const rawList = faturas.filter((f) => {
       // Filtro por cliente
       if (isManagerOrAdmin && selectedClientId !== 'todos') {
         const matchId = f.cliente_id === selectedClientId;
@@ -740,6 +741,24 @@ export default function HistoricoPedidosView({
 
       return true;
     });
+
+    // Deduplicar por documento_ref mantendo apenas a linha com o num_linha mais baixo
+    const dedupedDocsMap = new Map<string, HistoricoFaturaItem>();
+    for (const f of rawList) {
+      const docKey = String(f.documento_ref || f.documento || '').trim();
+      if (!docKey) continue;
+      const existing = dedupedDocsMap.get(docKey);
+      if (!existing) {
+        dedupedDocsMap.set(docKey, f);
+      } else {
+        const currentLinha = f.num_linha !== null && f.num_linha !== undefined ? Number(f.num_linha) : Number.MAX_SAFE_INTEGER;
+        const existingLinha = existing.num_linha !== null && existing.num_linha !== undefined ? Number(existing.num_linha) : Number.MAX_SAFE_INTEGER;
+        if (currentLinha < existingLinha) {
+          dedupedDocsMap.set(docKey, f);
+        }
+      }
+    }
+    const list = Array.from(dedupedDocsMap.values());
 
     let totalMerc = 0;
     let totalDesc = 0;
