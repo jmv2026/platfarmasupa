@@ -329,9 +329,18 @@ export default function HistoricoPedidosView({
   // Destinos disponíveis para filtro na aba "Histórico de Movimentos"
   const availableDestinos = useMemo(() => {
     const destinosSet = new Set<string>();
+    const selClient = selectedClientId !== 'todos' ? clients.find((c) => c.id === selectedClientId) : null;
+    const selSigla = selClient?.sigla?.trim().toUpperCase() || '';
+
     activePedidos.forEach((ped) => {
       if (ped.processado) return;
-      if (selectedClientId !== 'todos' && ped.cliente_id !== selectedClientId) return;
+      if (selectedClientId !== 'todos') {
+        const pedSigla = String(ped.clientes?.sigla || ped.sigla || '').trim().toUpperCase();
+        const matchesClient =
+          ped.cliente_id === selectedClientId ||
+          (!ped.cliente_id && selSigla && pedSigla === selSigla);
+        if (!matchesClient) return;
+      }
       const destNome = (ped.nome_destinatario || ped.destinos?.nome || '').trim();
       if (destNome) {
         destinosSet.add(destNome);
@@ -339,14 +348,34 @@ export default function HistoricoPedidosView({
     });
     const collator = new Intl.Collator('pt-PT', { sensitivity: 'base' });
     return Array.from(destinosSet).sort((a, b) => collator.compare(a, b));
-  }, [activePedidos, selectedClientId]);
+  }, [activePedidos, selectedClientId, clients]);
+
+  // Sempre que o cliente selecionado muda, repor os filtros dependentes (Destino e Artigo)
+  useEffect(() => {
+    setSelectedDestino('todos');
+    setTabArtigoSelected('todos');
+    setArtigoSearchQuery('');
+  }, [selectedClientId]);
 
   // Artigos disponíveis para filtro nos pedidos / movimentos (indexados por artigo_id)
   const availableArtigos = useMemo(() => {
     const map = new Map<string, string>();
+    const selClient = selectedClientId !== 'todos' ? clients.find((c) => c.id === selectedClientId) : null;
+    const selSigla = selClient?.sigla?.trim().toUpperCase() || '';
+
     activePedidos.forEach((ped) => {
       if (ped.processado) return;
-      if (selectedClientId !== 'todos' && ped.cliente_id !== selectedClientId) return;
+      if (selectedClientId !== 'todos') {
+        const pedSigla = String(ped.clientes?.sigla || ped.sigla || '').trim().toUpperCase();
+        const matchesClient =
+          ped.cliente_id === selectedClientId ||
+          (!ped.cliente_id && selSigla && pedSigla === selSigla);
+        if (!matchesClient) return;
+      }
+      if (selectedDestino !== 'todos') {
+        const destNome = (ped.nome_destinatario || ped.destinos?.nome || '').trim();
+        if (destNome !== selectedDestino) return;
+      }
       ped.pedido_linhas?.forEach((l) => {
         const artCod = String(l.artigo_id || l.artigo_cli || l.artigo_codigo || '').trim();
         if (artCod) {
@@ -360,7 +389,7 @@ export default function HistoricoPedidosView({
     return Array.from(map.entries())
       .map(([codigo, descricao]) => ({ codigo, descricao }))
       .sort((a, b) => collator.compare(a.codigo, b.codigo));
-  }, [activePedidos, selectedClientId]);
+  }, [activePedidos, selectedClientId, selectedDestino, clients]);
 
   // Opções de artigos filtradas pela pesquisa rápida na aba "Por Artigo"
   const filteredArtigosOptions = useMemo(() => {
@@ -440,6 +469,11 @@ export default function HistoricoPedidosView({
 
       const movTipo = (ped.tipo_movimento || 'SS').toUpperCase();
       if (tabArtigoTipoMov !== 'todos' && movTipo.toLowerCase() !== tabArtigoTipoMov) continue;
+
+      if (selectedDestino !== 'todos') {
+        const destNome = (ped.nome_destinatario || ped.destinos?.nome || '').trim();
+        if (destNome !== selectedDestino) continue;
+      }
 
       const dateStr = getPedidoDateStr(ped.data_pedido);
       if (tabArtigoDateFrom && (!dateStr || dateStr < tabArtigoDateFrom)) continue;
@@ -1742,6 +1776,26 @@ export default function HistoricoPedidosView({
                       ))}
                     </select>
                   </div>
+                </div>
+
+                {/* Filtro de Destino na Aba Listagem por Artigo */}
+                <div className="mt-3">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-sm text-sermail-green">location_on</span>
+                    Destino
+                  </label>
+                  <select
+                    value={selectedDestino}
+                    onChange={(e) => setSelectedDestino(e.target.value)}
+                    className="w-full h-9 px-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sermail-green/20 focus:border-sermail-green cursor-pointer"
+                  >
+                    <option value="todos">-- Todos os Destinos ({availableDestinos.length}) --</option>
+                    {availableDestinos.map((dest) => (
+                      <option key={dest} value={dest}>
+                        {dest}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
