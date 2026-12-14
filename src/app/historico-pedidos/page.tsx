@@ -53,7 +53,7 @@ export default async function HistoricoPedidosPage() {
       let q = supabase
         .from('movimentos_linhas')
         .select(
-          'documento_ref, ref_ser, data_movimento, created_at, artigo_id, artigo, artigo_cli, descricao, quantidade, tipo_movimento, armazem_loc, lote, validade, movimentos!inner(cliente_id, nome, morada, cod_postal, cod_postal_localidade, requisicao)',
+          'documento_ref, ref_ser, data_movimento, created_at, artigo_id, artigo, artigo_cli, descricao, quantidade, tipo_movimento, armazem_loc, lote, validade, sigla, movimentos!inner(cliente_id, sigla, nome, morada, cod_postal, cod_postal_localidade, requisicao)',
           countMode ? { count: countMode } : undefined
         );
       if (!isManagerOrAdmin && userClientId) {
@@ -173,6 +173,10 @@ export default async function HistoricoPedidosPage() {
 
     for (let i = 0; i < cfMovimentos.length; i++) {
       const mov = cfMovimentos[i];
+      const mlSigla = mov.sigla ? String(mov.sigla).trim().toUpperCase() : '';
+      const mSigla = mov.movimentos?.sigla ? String(mov.movimentos.sigla).trim().toUpperCase() : '';
+      if (mlSigla && mSigla && mlSigla !== mSigla) continue;
+
       const docRef = mov.documento_ref || `SEM_REF_${mov.created_at}`;
       const currentMovClientId = mov.movimentos?.cliente_id || mov.cliente_id;
       const movTipo = (mov.tipo_movimento || '').toUpperCase();
