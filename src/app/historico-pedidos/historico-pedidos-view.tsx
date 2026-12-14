@@ -335,10 +335,9 @@ export default function HistoricoPedidosView({
     activePedidos.forEach((ped) => {
       if (ped.processado) return;
       if (selectedClientId !== 'todos') {
-        const pedSigla = String(ped.clientes?.sigla || ped.sigla || '').trim().toUpperCase();
+        const pedSigla = String(ped.sigla || ped.clientes?.sigla || '').trim().toUpperCase();
         const matchesClient =
-          ped.cliente_id === selectedClientId ||
-          (!ped.cliente_id && selSigla && pedSigla === selSigla);
+          selSigla && pedSigla ? pedSigla === selSigla : ped.cliente_id === selectedClientId;
         if (!matchesClient) return;
       }
       const destNome = (ped.nome_destinatario || ped.destinos?.nome || '').trim();
@@ -366,10 +365,9 @@ export default function HistoricoPedidosView({
     activePedidos.forEach((ped) => {
       if (ped.processado) return;
       if (selectedClientId !== 'todos') {
-        const pedSigla = String(ped.clientes?.sigla || ped.sigla || '').trim().toUpperCase();
+        const pedSigla = String(ped.sigla || ped.clientes?.sigla || '').trim().toUpperCase();
         const matchesClient =
-          ped.cliente_id === selectedClientId ||
-          (!ped.cliente_id && selSigla && pedSigla === selSigla);
+          selSigla && pedSigla ? pedSigla === selSigla : ped.cliente_id === selectedClientId;
         if (!matchesClient) return;
       }
       if (selectedDestino !== 'todos') {
