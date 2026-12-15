@@ -243,7 +243,13 @@ export default function DashboardView({
       lote: fl.lote,
     }));
 
-    if (!isManagerOrAdmin || selectedClientId === 'todos') {
+    if (!isManagerOrAdmin) {
+      const userClient = clients[0];
+      const uSigla = (userClient?.sigla || currentUserProfile?.cliente_sigla || '').trim().toUpperCase();
+      if (!uSigla) return mapped;
+      return mapped.filter((fl) => String(fl.sigla || '').trim().toUpperCase() === uSigla);
+    }
+    if (selectedClientId === 'todos') {
       return mapped;
     }
     const targetSigla = selectedClientObj?.sigla?.trim().toUpperCase();

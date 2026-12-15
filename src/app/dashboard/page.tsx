@@ -84,12 +84,15 @@ export default async function DashboardPage() {
     }, 2000);
 
   // Buscar faturação por artigo pré-agregada na vista vw_fact_artigo (muito mais rápida que ler todas as linhas de faturas)
-  const fetchFaturasLinhas = () =>
-    supabase
+  const fetchFaturasLinhas = () => {
+    let q = supabase
       .from('vw_fact_artigo')
       .select('sigla, artigo, descricao, data, tipo_doc, quantidade, valor_adicional, valor_abater, valor_total_liquido, total_docs')
-      .gte('data', cutoffDate)
-      .then(({ data }) =>
+      .gte('data', cutoffDate);
+    if (!isManagerOrAdmin && profile?.cliente_sigla) {
+      q = q.ilike('sigla', profile.cliente_sigla.trim());
+    }
+    return q.then(({ data }) =>
         (data || []).map((r: any) => ({
           doc_linha: `${r.sigla}-${r.artigo}-${r.data}-${r.tipo_doc || ''}`,
           documento_ref: `${r.sigla}-${r.artigo}-${r.data}`,
@@ -103,10 +106,11 @@ export default async function DashboardPage() {
               ? (Number(r.valor_total_liquido) || 0) / Number(r.quantidade)
               : Number(r.valor_total_liquido) || 0,
           valor_adicional: 0,
-          valor_abater: Number(r.valor_abater) || 0,
+          valor_abater: 0,
           tipo_doc: r.tipo_doc,
         }))
       );
+  };
 
   // Buscar todos os dados em paralelo
   const [
