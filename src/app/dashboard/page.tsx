@@ -89,8 +89,8 @@ export default async function DashboardPage() {
       .from('vw_fact_artigo')
       .select('sigla, artigo, descricao, data, tipo_doc, quantidade, valor_adicional, valor_abater, valor_total_liquido, total_docs')
       .gte('data', cutoffDate);
-    if (!isManagerOrAdmin && profile?.cliente_sigla) {
-      q = q.ilike('sigla', profile.cliente_sigla.trim());
+    if (!isManagerOrAdmin && (profile as any)?.cliente_sigla) {
+      q = q.ilike('sigla', String((profile as any).cliente_sigla).trim());
     }
     return q.then(({ data }) =>
         (data || []).map((r: any) => ({
