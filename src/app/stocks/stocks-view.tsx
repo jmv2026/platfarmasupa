@@ -323,6 +323,9 @@ export default function StocksView({
 
     for (let i = 0; i < stockAtualList.length; i++) {
       const s = stockAtualList[i];
+      if (selectedClientId !== 'todos' && s.cliente_id !== selectedClientId) {
+        continue;
+      }
       if (s.tipo_armazem !== '01') {
         stockOutros += Number(s.stock || 0);
       }
@@ -358,7 +361,7 @@ export default function StocksView({
       artigosAlertaValidadeDM: dmSet.size,
       artigosAlertaValidadeDCSA: dcsaSet.size,
     };
-  }, [stockAtualList, todayStartMs]);
+  }, [stockAtualList, todayStartMs, selectedClientId]);
 
   // Filtragem para Stock de Venda (vw_stock_pedidos) - Ordenação dinâmica
   const filteredStockPedidos = useMemo(() => {
