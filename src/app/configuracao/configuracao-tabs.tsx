@@ -25,6 +25,7 @@ import {
   criarClienteAction,
   atualizarTemposClienteAction,
   criarArtigoAction,
+  registarTodosArtigosStockAction,
   limparArtigosAction,
   enviarEmailTesteConfigAction,
   guardarConfiguracaoAction,
@@ -262,11 +263,22 @@ export default function ConfiguracaoTabs({
   const [artigoClienteId, setArtigoClienteId] = useState('');
 
   // Artigos em stock que ainda não estão registados na tabela artigos
+  const [isRegisteringAllArtigos, setIsRegisteringAllArtigos] = useState(false);
+  const [artigosClienteFilter, setArtigosClienteFilter] = useState<string>('todos');
+
   const artigosEmFaltaNoStock = useMemo(() => {
     const existingSet = new Set<string>();
     artigosList.forEach((a) => {
       if (a.artigo_cli) existingSet.add(String(a.artigo_cli).trim().toLowerCase());
       if (a.artigo_id) existingSet.add(String(a.artigo_id).trim().toLowerCase());
+    });
+
+    const cliPrimaveraById = new Map<string, string>();
+    const cliPrimaveraBySigla = new Map<string, string>();
+    (clients || []).forEach((c) => {
+      const prim = String(c.cli_primavera || '').trim() || '0000';
+      if (c.id) cliPrimaveraById.set(c.id, prim);
+      if (c.sigla) cliPrimaveraBySigla.set(c.sigla.trim().toUpperCase(), prim);
     });
 
     const missingMap = new Map<
@@ -291,11 +303,15 @@ export default function ConfiguracaoTabs({
       const key = `${s.cliente_id || s.cliente_sigla || ''}__${cod.toLowerCase()}`;
       const existing = missingMap.get(key);
       if (!existing) {
+        const prefixo =
+          (s.cliente_id && cliPrimaveraById.get(s.cliente_id)) ||
+          (s.cliente_sigla && cliPrimaveraBySigla.get(String(s.cliente_sigla).trim().toUpperCase())) ||
+          '0000';
         missingMap.set(key, {
           cliente_id: s.cliente_id || '',
           cliente_sigla: s.cliente_sigla || '-',
           artigo_id: cod,
-          artigo_cli: cli || `${s.cliente_sigla || ''}-${cod}`,
+          artigo_cli: `${prefixo}-${cod}`,
           descricao: s.descricao || '',
           stockTotal: Number(s.stock) || 0,
         });
@@ -305,10 +321,32 @@ export default function ConfiguracaoTabs({
       }
     });
 
-    return Array.from(missingMap.values()).sort((a, b) =>
-      a.cliente_sigla.localeCompare(b.cliente_sigla) || a.artigo_id.localeCompare(b.artigo_id)
-    );
-  }, [stockAtual, artigosList]);
+    return Array.from(missingMap.values())
+      .filter((item) => {
+        if (artigosClienteFilter === 'todos') return true;
+        const selectedClient = clients.find((c) => c.id === artigosClienteFilter);
+        if (!selectedClient) return true;
+        return (
+          item.cliente_id === selectedClient.id ||
+          item.cliente_sigla.toUpperCase() === selectedClient.sigla.toUpperCase()
+        );
+      })
+      .sort((a, b) =>
+        a.cliente_sigla.localeCompare(b.cliente_sigla) || a.artigo_id.localeCompare(b.artigo_id)
+      );
+  }, [stockAtual, artigosList, clients, artigosClienteFilter]);
+
+  const filteredArtigosList = useMemo(() => {
+    if (artigosClienteFilter === 'todos') return artigosList;
+    const selectedClient = clients.find((c) => c.id === artigosClienteFilter);
+    if (!selectedClient) return artigosList;
+    const prim = String(selectedClient.cli_primavera || '').trim();
+    return artigosList.filter((a) => {
+      if (prim && a.cli_primavera && String(a.cli_primavera).trim() === prim) return true;
+      if (prim && a.artigo_cli && String(a.artigo_cli).startsWith(`${prim}-`)) return true;
+      return false;
+    });
+  }, [artigosList, clients, artigosClienteFilter]);
   const [artigoDescricao, setArtigoDescricao] = useState('');
   const [artigoTipo, setArtigoTipo] = useState<TipoArtigo>('MH');
   const [artigoArmazenamento, setArtigoArmazenamento] = useState<TipoArmazenamento>('TC');
@@ -1507,6 +1545,28 @@ export default function ConfiguracaoTabs({
         {/* ========================================================================= */}
         {visitedTabs.has('artigos') && (
           <div className={activeTab === 'artigos' ? 'block space-y-8' : 'hidden'}>
+            {/* Filtro de Cliente */}
+            <div className="bg-surface-container-lowest border border-outline-variant/25 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-sermail-green">filter_alt</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                  Filtrar por Cliente
+                </span>
+              </div>
+              <select
+                value={artigosClienteFilter}
+                onChange={(e) => setArtigosClienteFilter(e.target.value)}
+                className="w-full sm:w-72 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-sermail-green cursor-pointer"
+              >
+                <option value="todos">Todos os Clientes</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.sigla} - {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Nova Janela: Artigos em Stock Não Registados na Tabela Artigos */}
             <div className="bg-surface-container-lowest border border-amber-300/70 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-outline-variant/20">
@@ -1522,6 +1582,37 @@ export default function ConfiguracaoTabs({
                     Artigos com stock ativo que ainda não possuem ficha criada na tabela <code>public.artigos</code>.
                   </p>
                 </div>
+                {artigosEmFaltaNoStock.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isRegisteringAllArtigos}
+                    onClick={async () => {
+                      setIsRegisteringAllArtigos(true);
+                      try {
+                        const res = await registarTodosArtigosStockAction(
+                          artigosEmFaltaNoStock.map((item) => ({
+                            artigo_id: item.artigo_id,
+                            artigo_cli: item.artigo_cli,
+                            descricao: item.descricao,
+                          }))
+                        );
+                        if (res.success && res.artigos) {
+                          setArtigosList((prev) => [...prev, ...(res.artigos as Artigo[])]);
+                        } else if (!res.success && res.error) {
+                          alert(res.error);
+                        }
+                      } finally {
+                        setIsRegisteringAllArtigos(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-sermail-green hover:bg-sermail-green-dark text-white transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-sm">
+                      {isRegisteringAllArtigos ? 'hourglass_empty' : 'playlist_add'}
+                    </span>
+                    <span>{isRegisteringAllArtigos ? 'A registar...' : 'Registar Todos'}</span>
+                  </button>
+                )}
               </div>
 
               <div className="overflow-x-auto max-h-[340px] rounded-xl border border-outline-variant/30">
@@ -1849,7 +1940,7 @@ export default function ConfiguracaoTabs({
                   </thead>
                   <tbody className="divide-y divide-outline-variant/10 text-on-surface">
                     {artigosList.length > 0 ? (
-                      artigosList.map((a) => {
+                      filteredArtigosList.map((a) => {
                         const tipoCod = a.id_tipo_artigo || (a.tipo_artigo ? TIPO_ARTIGO_ID_MAP[a.tipo_artigo] : '80');
                         const tipoLabel = ID_TIPO_ARTIGO_MAP[tipoCod] || a.tipo_artigo || 'MH';
                         return (

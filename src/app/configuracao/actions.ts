@@ -436,6 +436,78 @@ export async function criarArtigoAction(input: {
   }
 }
 
+export async function registarTodosArtigosStockAction(
+  items: {
+    artigo_id: string;
+    artigo_cli?: string;
+    descricao?: string;
+    cli_primavera?: string;
+  }[]
+) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Sessão expirada. Inicie sessão como Administrador.' };
+  }
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  const { isAdmin } = checkUserRole(user, profile);
+  if (!isAdmin) {
+    return { success: false, error: 'Acesso negado: Apenas administradores podem registar artigos.' };
+  }
+
+  if (!items || items.length === 0) {
+    return { success: false, error: 'Não existem artigos para registar.' };
+  }
+
+  const rows = items
+    .map((item) => {
+      const codigo = item.artigo_id.trim().toUpperCase();
+      if (!codigo) return null;
+      return {
+        artigo_id: codigo,
+        artigo_cli: item.artigo_cli ? item.artigo_cli.trim().toUpperCase() : codigo,
+        descricao: (item.descricao || codigo).trim(),
+        id_tipo_artigo: '80',
+        tipo_armazenamento: 'TA' as TipoArmazenamento,
+        tratamento_lote: true,
+        tratamento_serie: false,
+        pva: 0.0,
+        ativo: true,
+        cli_primavera: item.cli_primavera || null,
+      };
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null);
+
+  try {
+    const { data, error } = await supabase
+      .from('artigos')
+      .upsert(rows, { onConflict: 'artigo_id', ignoreDuplicates: true })
+      .select();
+
+    if (error) {
+      return { success: false, error: `Erro ao registar artigos: ${error.message}` };
+    }
+
+    revalidatePath('/configuracao');
+    revalidatePath('/pedidos');
+    revalidatePath('/dashboard');
+
+    return { success: true, count: data?.length ?? rows.length, artigos: data || [] };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Erro inesperado';
+    return { success: false, error: msg };
+  }
+}
+
 // 3.1 AÇÃO: Limpar Todos os Artigos (Acesso restrito a Administradores e Gestores)
 export async function limparArtigosAction() {
   const supabase = await createClient();
