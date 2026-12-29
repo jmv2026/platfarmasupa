@@ -22,6 +22,7 @@ import type { MovimentoWithDetails } from './importacao-movimentos-tab';
 import type { LogItem } from './log-tab';
 import {
   criarUtilizadorAction,
+  atualizarUtilizadorAction,
   criarClienteAction,
   atualizarTemposClienteAction,
   criarArtigoAction,
@@ -270,6 +271,8 @@ export default function ConfiguracaoTabs({
   const [isSyncingArtigosMovimentos, setIsSyncingArtigosMovimentos] = useState(false);
   const [editingArtigo, setEditingArtigo] = useState<Artigo | null>(null);
   const [savingEditArtigo, setSavingEditArtigo] = useState(false);
+  const [editingUser, setEditingUser] = useState<(UserProfile & { password?: string }) | null>(null);
+  const [savingEditUser, setSavingEditUser] = useState(false);
   const [artigosClienteFilter, setArtigosClienteFilter] = useState<string>('todos');
   const [artigosSearchTerm, setArtigosSearchTerm] = useState<string>('');
 
@@ -1075,7 +1078,16 @@ export default function ConfiguracaoTabs({
                   <tbody className="divide-y divide-outline-variant/10 text-on-surface">
                     {users.map((u) => (
                       <tr key={u.id} className="hover:bg-surface-container/30 transition-colors">
-                        <td className="py-3 px-3 font-semibold">{u.full_name || 'Utilizador Farma'}</td>
+                        <td className="py-3 px-3 font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => setEditingUser({ ...u, password: '' })}
+                            className="text-left text-primary hover:underline cursor-pointer font-semibold"
+                            title="Clique para editar utilizador"
+                          >
+                            {u.full_name || 'Utilizador Farma'}
+                          </button>
+                        </td>
                         <td className="py-3 px-3 font-mono text-on-surface-variant">{u.email}</td>
                         <td className="py-3 px-3">
                           <span
@@ -1110,6 +1122,135 @@ export default function ConfiguracaoTabs({
                 </table>
               </div>
             </div>
+
+            {editingUser && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-6 w-full max-w-lg shadow-xl space-y-4">
+                  <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
+                    <h4 className="text-base font-bold text-on-surface flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sermail-green">manage_accounts</span>
+                      Editar Utilizador ({editingUser.full_name || editingUser.email})
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(null)}
+                      className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-base">close</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">Nome Completo</label>
+                      <input
+                        type="text"
+                        value={editingUser.full_name || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">Email</label>
+                      <input
+                        type="email"
+                        value={editingUser.email}
+                        onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Perfil</label>
+                      <select
+                        value={editingUser.role}
+                        onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value as UserRole })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="user">user</option>
+                        <option value="gestor">gestor</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Cliente Associado</label>
+                      <select
+                        value={editingUser.cliente_id || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, cliente_id: e.target.value || null })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="">Sem cliente</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.sigla} - {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">
+                        Nova Password (deixar em branco para manter a atual)
+                      </label>
+                      <input
+                        type="password"
+                        value={editingUser.password || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, password: e.target.value })}
+                        placeholder="••••••••"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 pt-1">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingUser.ativo)}
+                          onChange={(e) => setEditingUser({ ...editingUser, ativo: e.target.checked })}
+                        />
+                        <span>Utilizador Ativo</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-3 border-t border-outline-variant/20">
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(null)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEditUser}
+                      onClick={async () => {
+                        setSavingEditUser(true);
+                        try {
+                          const res = await atualizarUtilizadorAction({
+                            id: editingUser.id,
+                            full_name: editingUser.full_name || '',
+                            email: editingUser.email,
+                            role: editingUser.role,
+                            cliente_id: editingUser.cliente_id || null,
+                            ativo: Boolean(editingUser.ativo),
+                            password: editingUser.password || undefined,
+                          });
+                          if (res.success && res.user) {
+                            setEditingUser(null);
+                            router.refresh();
+                          } else if (res.error) {
+                            alert(res.error);
+                          }
+                        } finally {
+                          setSavingEditUser(false);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-sermail-green hover:bg-sermail-green-dark text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {savingEditUser ? 'A guardar...' : 'Guardar Alterações'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1563,6 +1704,135 @@ export default function ConfiguracaoTabs({
                 </table>
               </div>
             </div>
+
+            {editingUser && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-6 w-full max-w-lg shadow-xl space-y-4">
+                  <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
+                    <h4 className="text-base font-bold text-on-surface flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sermail-green">manage_accounts</span>
+                      Editar Utilizador ({editingUser.full_name || editingUser.email})
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(null)}
+                      className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-base">close</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">Nome Completo</label>
+                      <input
+                        type="text"
+                        value={editingUser.full_name || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">Email</label>
+                      <input
+                        type="email"
+                        value={editingUser.email}
+                        onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Perfil</label>
+                      <select
+                        value={editingUser.role}
+                        onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value as UserRole })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="user">user</option>
+                        <option value="gestor">gestor</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Cliente Associado</label>
+                      <select
+                        value={editingUser.cliente_id || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, cliente_id: e.target.value || null })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="">Sem cliente</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.sigla} - {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">
+                        Nova Password (deixar em branco para manter a atual)
+                      </label>
+                      <input
+                        type="password"
+                        value={editingUser.password || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, password: e.target.value })}
+                        placeholder="••••••••"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 pt-1">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingUser.ativo)}
+                          onChange={(e) => setEditingUser({ ...editingUser, ativo: e.target.checked })}
+                        />
+                        <span>Utilizador Ativo</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-3 border-t border-outline-variant/20">
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(null)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEditUser}
+                      onClick={async () => {
+                        setSavingEditUser(true);
+                        try {
+                          const res = await atualizarUtilizadorAction({
+                            id: editingUser.id,
+                            full_name: editingUser.full_name || '',
+                            email: editingUser.email,
+                            role: editingUser.role,
+                            cliente_id: editingUser.cliente_id || null,
+                            ativo: Boolean(editingUser.ativo),
+                            password: editingUser.password || undefined,
+                          });
+                          if (res.success && res.user) {
+                            setEditingUser(null);
+                            router.refresh();
+                          } else if (res.error) {
+                            alert(res.error);
+                          }
+                        } finally {
+                          setSavingEditUser(false);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-sermail-green hover:bg-sermail-green-dark text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {savingEditUser ? 'A guardar...' : 'Guardar Alterações'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -2561,6 +2831,135 @@ export default function ConfiguracaoTabs({
                 </table>
               </div>
             </div>
+
+            {editingUser && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-6 w-full max-w-lg shadow-xl space-y-4">
+                  <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
+                    <h4 className="text-base font-bold text-on-surface flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sermail-green">manage_accounts</span>
+                      Editar Utilizador ({editingUser.full_name || editingUser.email})
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(null)}
+                      className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-base">close</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">Nome Completo</label>
+                      <input
+                        type="text"
+                        value={editingUser.full_name || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, full_name: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">Email</label>
+                      <input
+                        type="email"
+                        value={editingUser.email}
+                        onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Perfil</label>
+                      <select
+                        value={editingUser.role}
+                        onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value as UserRole })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="user">user</option>
+                        <option value="gestor">gestor</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Cliente Associado</label>
+                      <select
+                        value={editingUser.cliente_id || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, cliente_id: e.target.value || null })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="">Sem cliente</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.sigla} - {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">
+                        Nova Password (deixar em branco para manter a atual)
+                      </label>
+                      <input
+                        type="password"
+                        value={editingUser.password || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, password: e.target.value })}
+                        placeholder="••••••••"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 pt-1">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingUser.ativo)}
+                          onChange={(e) => setEditingUser({ ...editingUser, ativo: e.target.checked })}
+                        />
+                        <span>Utilizador Ativo</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-3 border-t border-outline-variant/20">
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(null)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEditUser}
+                      onClick={async () => {
+                        setSavingEditUser(true);
+                        try {
+                          const res = await atualizarUtilizadorAction({
+                            id: editingUser.id,
+                            full_name: editingUser.full_name || '',
+                            email: editingUser.email,
+                            role: editingUser.role,
+                            cliente_id: editingUser.cliente_id || null,
+                            ativo: Boolean(editingUser.ativo),
+                            password: editingUser.password || undefined,
+                          });
+                          if (res.success && res.user) {
+                            setEditingUser(null);
+                            router.refresh();
+                          } else if (res.error) {
+                            alert(res.error);
+                          }
+                        } finally {
+                          setSavingEditUser(false);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-sermail-green hover:bg-sermail-green-dark text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {savingEditUser ? 'A guardar...' : 'Guardar Alterações'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

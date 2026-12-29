@@ -318,12 +318,7 @@ export default function GraficoPrevisaoStock({
 
     // 6. Consumo Médio Mensal (Run-Rate) do Produto em Análise
     const totalQtdRunRateAlvo = infoPedidoAlvo ? infoPedidoAlvo.totalQtdRunRate : 0;
-    let consumoMedioMensal = Math.round(totalQtdRunRateAlvo / nrMesesBase);
-
-    // Fallback se histórico for 0 mas houver stock inicial
-    if (consumoMedioMensal <= 0 && stockInicialProduto > 0) {
-      consumoMedioMensal = Math.round(stockInicialProduto / 12);
-    }
+    const consumoMedioMensal = Math.round(totalQtdRunRateAlvo / nrMesesBase);
 
     // 7. Determinar número de meses de horizonte
     const numMesesHorizonte = horizonte === '3m' ? 3 : horizonte === '6m' ? 6 : 12;
@@ -1004,11 +999,18 @@ export default function GraficoPrevisaoStock({
                 >
                   {produtoAlvo.rank ? `#${produtoAlvo.rank}` : '•'}
                 </span>
-                <span className="font-mono font-bold text-[11px] text-emerald-950 truncate">
-                  {produtoAlvo.codigo}
+                <span
+                  className={
+                    artigosTopComparativo.length === 0
+                      ? 'text-xl sm:text-2xl font-bold font-headline text-emerald-950 leading-none'
+                      : 'font-mono font-bold text-[11px] text-emerald-950 truncate'
+                  }
+                >
+                  {artigosTopComparativo.length === 0 ? 'Sem Pedidos' : produtoAlvo.codigo}
                 </span>
               </div>
 
+              {artigosTopComparativo.length > 0 && (
               <div className="pt-0.5">
                 <p
                   className="text-[11px] sm:text-xs font-bold text-slate-900 line-clamp-1 leading-snug"
@@ -1027,6 +1029,7 @@ export default function GraficoPrevisaoStock({
                   )}
                 </div>
               </div>
+              )}
             </div>
           )}
 
@@ -1064,7 +1067,7 @@ export default function GraficoPrevisaoStock({
                       : language === 'en'
                         ? '12 months'
                         : '12 meses'
-                )}
+                )} · Total: {(produtoAlvo.totalQtdPedidos ?? 0).toLocaleString(locale)} {t.dashboard.top10UnitsLabel}
               </span>
             </div>
           </div>
@@ -1093,11 +1096,17 @@ export default function GraficoPrevisaoStock({
             <div className="flex items-baseline justify-between gap-1 flex-wrap pt-0.5">
               <div className="flex items-baseline gap-1">
                 <span className="text-xl sm:text-2xl font-bold font-headline text-emerald-950 leading-none">
-                  {estatisticas.autonomiaMesesGlobal >= 99 ? '>12' : estatisticas.autonomiaMesesGlobal}
+                  {estatisticas.consumoMedioMensal <= 0
+                    ? 'Sem consumo'
+                    : estatisticas.autonomiaMesesGlobal >= 99
+                      ? '>12'
+                      : estatisticas.autonomiaMesesGlobal}
                 </span>
-                <span className="text-[10px] sm:text-xs font-medium text-emerald-800">
-                  {language === 'en' ? 'months' : 'meses'}
-                </span>
+                {estatisticas.consumoMedioMensal > 0 && (
+                  <span className="text-[10px] sm:text-xs font-medium text-emerald-800">
+                    {language === 'en' ? 'months' : 'meses'}
+                  </span>
+                )}
               </div>
               <span className="text-[10px] text-emerald-700 font-medium leading-tight whitespace-normal">
                 {t.dashboard.forecastRunwayDays.replace('{days}', String(estatisticas.autonomiaDiasGlobal))}

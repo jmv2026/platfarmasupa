@@ -11,6 +11,33 @@ export default function LoginPage() {
   const { t, language, setLanguage } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+
+  const handleResetPassword = async () => {
+    setError(null);
+    setResetMessage(null);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError('Introduza o seu email acima para receber o link de alteração de password.');
+      return;
+    }
+    setIsResettingPassword(true);
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (resetErr) {
+        setError(resetErr.message);
+      } else {
+        setResetMessage('Foi enviado um email com o link para alterar a sua password.');
+      }
+    } catch {
+      setError('Erro ao enviar email de recuperação de password.');
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -289,6 +316,21 @@ export default function LoginPage() {
                   className="w-full pl-10 pr-4 py-3.5 bg-surface-variant/50 border-none rounded-lg focus:ring-2 focus:ring-secondary/40 focus:bg-surface-container-lowest transition-all text-on-surface placeholder:text-on-surface-variant/40 text-sm"
                 />
               </div>
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={handleResetPassword}
+                  disabled={isResettingPassword}
+                  className="text-xs font-semibold text-primary hover:underline cursor-pointer disabled:opacity-60"
+                >
+                  {isResettingPassword ? 'A enviar email...' : 'Alterar password por email'}
+                </button>
+              </div>
+              {resetMessage && (
+                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                  {resetMessage}
+                </div>
+              )}
             </div>
 
             {/* Primary Action */}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 import { invalidateUserProfileCache } from '@/lib/supabase/session';
 import { UserRole, TipoArmazenamento, TipoCliente } from '@/lib/supabase/types';
 import { ArtigoImportInput, parseArtigoBoolean } from '@/lib/parse-artigos-file';
@@ -745,6 +746,110 @@ export async function eliminarArtigoAction(artigoCli: string) {
     revalidatePath('/dashboard');
 
     return { success: true };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Erro inesperado';
+    return { success: false, error: msg };
+  }
+}
+
+export async function atualizarUtilizadorAction(input: {
+  id: string;
+  full_name: string;
+  email: string;
+  role: UserRole;
+  cliente_id?: string | null;
+  ativo: boolean;
+  password?: string;
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Sessão expirada. Inicie sessão como Administrador.' };
+  }
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  const { isAdmin } = checkUserRole(user, profile);
+  if (!isAdmin) {
+    return { success: false, error: 'Acesso negado: Apenas administradores podem editar utilizadores.' };
+  }
+
+  if (input.password && input.password.trim().length > 0 && input.password.trim().length < 6) {
+    return { success: false, error: 'A nova password deve ter pelo menos 6 caracteres.' };
+  }
+
+  try {
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (input.password && input.password.trim().length >= 6 && !serviceRoleKey) {
+      return {
+        success: false,
+        error: 'Para alterar a password de outro utilizador é necessário configurar SUPABASE_SERVICE_ROLE_KEY no .env.local.',
+      };
+    }
+
+    if (serviceRoleKey) {
+      const supabaseAdmin = createSupabaseAdmin(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        serviceRoleKey,
+        { auth: { autoRefreshToken: false, persistSession: false } }
+      );
+      const authUpdatePayload: {
+        email?: string;
+        password?: string;
+        user_metadata?: { full_name: string; role: UserRole };
+      } = {
+        email: input.email.trim(),
+        user_metadata: {
+          full_name: input.full_name.trim(),
+          role: input.role,
+        },
+      };
+      if (input.password && input.password.trim().length >= 6) {
+        authUpdatePayload.password = input.password.trim();
+      }
+
+      const { error: authErr } = await supabaseAdmin.auth.admin.updateUserById(
+        input.id,
+        authUpdatePayload
+      );
+      if (authErr) {
+        return { success: false, error: `Erro ao atualizar autenticação: ${authErr.message}` };
+      }
+    }
+
+    const dbClient = serviceRoleKey
+      ? createSupabaseAdmin(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceRoleKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        })
+      : supabase;
+
+    const { data: updatedUser, error: dbErr } = await dbClient
+      .from('users')
+      .update({
+        full_name: input.full_name.trim(),
+        email: input.email.trim(),
+        role: input.role,
+        cliente_id: input.cliente_id || null,
+        ativo: input.ativo,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.id)
+      .select()
+      .single();
+
+    if (dbErr) {
+      return { success: false, error: `Erro ao atualizar utilizador: ${dbErr.message}` };
+    }
+
+    revalidatePath('/configuracao');
+    return { success: true, user: updatedUser };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Erro inesperado';
     return { success: false, error: msg };
