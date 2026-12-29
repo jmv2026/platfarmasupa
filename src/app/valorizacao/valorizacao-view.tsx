@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { createClient } from '@/lib/supabase/client';
 import { useLanguage } from '@/lib/i18n/context';
+import { guardarValoresUnitariosAction } from './actions';
 
 interface ClientItem {
   id: string;
@@ -42,7 +42,6 @@ export default function ValorizacaoView({
   isManagerOrAdmin,
   userClientId,
 }: ValorizacaoViewProps) {
-  const supabase = createClient();
   const { language } = useLanguage();
 
   const labels = useMemo(() => {
@@ -86,6 +85,8 @@ export default function ValorizacaoView({
     return initial;
   });
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [savingAll, setSavingAll] = useState(false);
+  const [savedAll, setSavedAll] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -167,13 +168,12 @@ export default function ValorizacaoView({
     const numVal = Math.max(0, Number(valoresMap[artigoCli] ?? 0) || 0);
 
     try {
-      const { error } = await supabase
-        .from('artigos')
-        .update({ valor_unitario: numVal })
-        .eq('artigo_cli', artigoCli);
+      const res = await guardarValoresUnitariosAction([
+        { artigo_cli: artigoCli, valor_unitario: numVal },
+      ]);
 
-      if (error) {
-        setErrorMsg(error.message);
+      if (!res.success) {
+        setErrorMsg(res.error || 'Erro ao guardar valor.');
       } else {
         setSavedId(artigoCli);
         setTimeout(() => {
@@ -184,6 +184,29 @@ export default function ValorizacaoView({
       setErrorMsg(err?.message || 'Erro ao guardar valor.');
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const handleSaveAllValors = async () => {
+    if (rows.length === 0) return;
+    setErrorMsg(null);
+    setSavingAll(true);
+    try {
+      const payload = rows.map((r) => ({
+        artigo_cli: r.artigo_cli,
+        valor_unitario: Math.max(0, Number(valoresMap[r.artigo_cli] ?? 0) || 0),
+      }));
+      const res = await guardarValoresUnitariosAction(payload);
+      if (!res.success) {
+        setErrorMsg(res.error || 'Erro ao guardar todos os valores.');
+      } else {
+        setSavedAll(true);
+        setTimeout(() => setSavedAll(false), 2500);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Erro ao guardar todos os valores.');
+    } finally {
+      setSavingAll(false);
     }
   };
 
@@ -299,6 +322,19 @@ export default function ValorizacaoView({
             className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sermail-green focus:bg-white"
           />
         </div>
+        <button
+          type="button"
+          onClick={handleSaveAllValors}
+          disabled={savingAll || rows.length === 0}
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sermail-green hover:bg-sermail-green-dark text-white transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+        >
+          <span className="material-symbols-outlined text-sm">
+            {savingAll ? 'hourglass_empty' : savedAll ? 'check_circle' : 'save'}
+          </span>
+          <span>
+            {savingAll ? 'A guardar...' : savedAll ? 'Todos Guardados' : 'Guardar Todos'}
+          </span>
+        </button>
       </div>
 
       {errorMsg && (

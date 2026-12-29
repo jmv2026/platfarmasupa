@@ -1245,13 +1245,6 @@ export default function NovoPedidoForm({
                         ? 'Seleccionar Archivos'
                         : 'Select Files'}
                   </label>
-                  <span className="text-[11px] text-on-surface-variant leading-tight">
-                    {language === 'pt'
-                      ? 'Gravados em Storage Documentos e enviados em anexo nos emails do pedido.'
-                      : language === 'es'
-                        ? 'Guardados en Storage Documentos y enviados adjuntos en los emails del pedido.'
-                        : 'Saved to Documentos Storage and attached to order emails.'}
-                  </span>
                 </div>
 
                 {anexosFiles.length > 0 ? (
