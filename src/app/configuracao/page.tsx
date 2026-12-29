@@ -25,7 +25,7 @@ export default async function ConfiguracaoPage() {
   const [
     { data: usersList },
     { data: clientsList },
-    { data: artigosList },
+    artigosList,
     { data: armazensList },
     { data: temposList },
     { data: trackingListRaw },
@@ -35,7 +35,13 @@ export default async function ConfiguracaoPage() {
   ] = await Promise.all([
     supabase.from('users').select('*').order('created_at', { ascending: false }),
     supabase.from('clientes').select('*').order('name'),
-    supabase.from('artigos').select('*').order('artigo_id'),
+    fetchAllRowsFast<Artigo>((from, to, countMode) =>
+      supabase
+        .from('artigos')
+        .select('*', countMode ? { count: countMode } : undefined)
+        .order('artigo_id')
+        .range(from, to)
+    , 2000),
     supabase.from('armazens').select('*').order('tipo_armazem'),
     supabase.from('tempos').select('*').order('sigla'),
     supabase

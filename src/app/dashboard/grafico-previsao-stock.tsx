@@ -473,7 +473,7 @@ export default function GraficoPrevisaoStock({
           codigoAlvo && (art.codigo.toLowerCase() === codigoAlvo.toLowerCase() || displayCodigo.toLowerCase() === codigoAlvo.toLowerCase())
         ),
       };
-    });
+    }).filter((item) => item.consumoMedioMensal > 0);
 
     const displayAlvoCodigo =
       (infoStockAlvo?.itens?.[0]?.artigo_id || cliToIdMap.get(codigoAlvo?.toLowerCase() || '') || codigoAlvo || '').trim();

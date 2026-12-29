@@ -27,6 +27,7 @@ export default async function PrevisaoStockPage() {
       let q = supabase
         .from('vw_pedidos')
         .select('id, documento_ref, cliente_id, data_pedido, created_at, total_linhas, total_quantidade, sigla, nome, entidade, tipo_doc, pedido_linhas', countMode ? { count: countMode } : undefined)
+        .in('tipo_doc', ['SS', 'SSF'])
         .gte('data_pedido', cutoffDate)
         .range(from, to);
       if (!isManagerOrAdmin && userClientId) {

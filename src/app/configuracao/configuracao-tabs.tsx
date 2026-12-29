@@ -26,6 +26,9 @@ import {
   atualizarTemposClienteAction,
   criarArtigoAction,
   registarTodosArtigosStockAction,
+  criarArtigosAPartirMovimentosLinhasAction,
+  atualizarArtigoAction,
+  eliminarArtigoAction,
   limparArtigosAction,
   enviarEmailTesteConfigAction,
   guardarConfiguracaoAction,
@@ -264,7 +267,11 @@ export default function ConfiguracaoTabs({
 
   // Artigos em stock que ainda não estão registados na tabela artigos
   const [isRegisteringAllArtigos, setIsRegisteringAllArtigos] = useState(false);
+  const [isSyncingArtigosMovimentos, setIsSyncingArtigosMovimentos] = useState(false);
+  const [editingArtigo, setEditingArtigo] = useState<Artigo | null>(null);
+  const [savingEditArtigo, setSavingEditArtigo] = useState(false);
   const [artigosClienteFilter, setArtigosClienteFilter] = useState<string>('todos');
+  const [artigosSearchTerm, setArtigosSearchTerm] = useState<string>('');
 
   const artigosEmFaltaNoStock = useMemo(() => {
     const existingSet = new Set<string>();
@@ -337,16 +344,35 @@ export default function ConfiguracaoTabs({
   }, [stockAtual, artigosList, clients, artigosClienteFilter]);
 
   const filteredArtigosList = useMemo(() => {
-    if (artigosClienteFilter === 'todos') return artigosList;
-    const selectedClient = clients.find((c) => c.id === artigosClienteFilter);
-    if (!selectedClient) return artigosList;
-    const prim = String(selectedClient.cli_primavera || '').trim();
-    return artigosList.filter((a) => {
-      if (prim && a.cli_primavera && String(a.cli_primavera).trim() === prim) return true;
-      if (prim && a.artigo_cli && String(a.artigo_cli).startsWith(`${prim}-`)) return true;
-      return false;
-    });
-  }, [artigosList, clients, artigosClienteFilter]);
+    let list = artigosList;
+    if (artigosClienteFilter !== 'todos') {
+      const selectedClient = clients.find((c) => c.id === artigosClienteFilter);
+      if (selectedClient) {
+        const prim = String(selectedClient.cli_primavera || '').trim();
+        list = list.filter((a) => {
+          if (prim && a.cli_primavera && String(a.cli_primavera).trim() === prim) return true;
+          if (prim && a.artigo_cli && String(a.artigo_cli).startsWith(`${prim}-`)) return true;
+          return false;
+        });
+      }
+    }
+    const q = artigosSearchTerm.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((a) =>
+      [
+        a.artigo_cli,
+        a.artigo_id,
+        a.descricao,
+        a.familia,
+        a.subfamilia,
+        a.id_tipo_artigo,
+        a.tipo_armazenamento,
+        a.cli_primavera,
+      ]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q))
+    );
+  }, [artigosList, clients, artigosClienteFilter, artigosSearchTerm]);
   const [artigoDescricao, setArtigoDescricao] = useState('');
   const [artigoTipo, setArtigoTipo] = useState<TipoArtigo>('MH');
   const [artigoArmazenamento, setArtigoArmazenamento] = useState<TipoArmazenamento>('TC');
@@ -1553,18 +1579,58 @@ export default function ConfiguracaoTabs({
                   Filtrar por Cliente
                 </span>
               </div>
-              <select
-                value={artigosClienteFilter}
-                onChange={(e) => setArtigosClienteFilter(e.target.value)}
-                className="w-full sm:w-72 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-sermail-green cursor-pointer"
-              >
-                <option value="todos">Todos os Clientes</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.sigla} - {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <select
+                  value={artigosClienteFilter}
+                  onChange={(e) => setArtigosClienteFilter(e.target.value)}
+                  className="w-full sm:w-72 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-sermail-green cursor-pointer"
+                >
+                  <option value="todos">Todos os Clientes</option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.sigla} - {c.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={isSyncingArtigosMovimentos}
+                  onClick={async () => {
+                    setIsSyncingArtigosMovimentos(true);
+                    try {
+                      const selectedClient =
+                        artigosClienteFilter !== 'todos'
+                          ? clients.find((c) => c.id === artigosClienteFilter)
+                          : undefined;
+                      const res = await criarArtigosAPartirMovimentosLinhasAction(
+                        selectedClient?.cli_primavera || undefined
+                      );
+                      if (res.success) {
+                        if (res.artigos && res.artigos.length > 0) {
+                          setArtigosList((prev) => [...prev, ...(res.artigos as Artigo[])]);
+                        }
+                        alert(
+                          res.count && res.count > 0
+                            ? `${res.count} artigo(s) criado(s) a partir de movimentos_linhas.`
+                            : 'Todos os artigos de movimentos_linhas já se encontram registados.'
+                        );
+                      } else if (res.error) {
+                        alert(res.error);
+                      }
+                    } finally {
+                      setIsSyncingArtigosMovimentos(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-sermail-green hover:bg-sermail-green-dark text-white transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <span className="material-symbols-outlined text-sm">
+                    {isSyncingArtigosMovimentos ? 'hourglass_empty' : 'sync'}
+                  </span>
+                  <span>
+                    {isSyncingArtigosMovimentos ? 'A criar...' : 'Criar Artigos em Falta a partir dos Movimentos'}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {/* Nova Janela: Artigos em Stock Não Registados na Tabela Artigos */}
@@ -1905,9 +1971,22 @@ export default function ConfiguracaoTabs({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                 <h3 className="text-base font-bold font-headline text-on-surface flex items-center gap-2">
                   <span className="material-symbols-outlined text-secondary">medication</span>
-                  {t.configuracao.tabArticles} ({artigosList.length})
+                  {t.configuracao.tabArticles} ({filteredArtigosList.length})
                 </h3>
-                {artigosList.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative">
+                    <span className="material-symbols-outlined text-sm text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">
+                      search
+                    </span>
+                    <input
+                      type="text"
+                      value={artigosSearchTerm}
+                      onChange={(e) => setArtigosSearchTerm(e.target.value)}
+                      placeholder="Pesquisar por qualquer campo..."
+                      className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-sermail-green w-64"
+                    />
+                  </div>
+                  {artigosList.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setConfirmClearArtigosModal(true)}
@@ -1918,7 +1997,8 @@ export default function ConfiguracaoTabs({
                     <span className="material-symbols-outlined text-sm">delete_sweep</span>
                     Limpar Tabela Artigos
                   </button>
-                )}
+                  )}
+                </div>
               </div>
 
               <div className="overflow-x-auto">
@@ -1935,7 +2015,8 @@ export default function ConfiguracaoTabs({
                       <th className="py-2.5 px-3 text-center">{t.stocks.colBatch}</th>
                       <th className="py-2.5 px-3 text-center">Série</th>
                       <th className="py-2.5 px-3">Cli Primavera</th>
-                      <th className="py-2.5 px-3 text-right rounded-r-lg">{t.common.status}</th>
+                      <th className="py-2.5 px-3 text-right">{t.common.status}</th>
+                      <th className="py-2.5 px-3 text-center rounded-r-lg">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant/10 text-on-surface">
@@ -1988,12 +2069,43 @@ export default function ConfiguracaoTabs({
                                 {a.ativo ? t.common.active : t.common.inactive}
                               </span>
                             </td>
+                            <td className="py-3 px-3 text-center whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingArtigo({ ...a })}
+                                  className="p-1.5 rounded-lg text-slate-600 hover:text-sermail-green hover:bg-emerald-50 transition-colors cursor-pointer"
+                                  title="Editar artigo"
+                                >
+                                  <span className="material-symbols-outlined text-base">edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const key = a.artigo_cli || a.artigo_id;
+                                    if (!confirm(`Eliminar o artigo ${key}?`)) return;
+                                    const res = await eliminarArtigoAction(key);
+                                    if (res.success) {
+                                      setArtigosList((prev) =>
+                                        prev.filter((item) => (item.artigo_cli || item.artigo_id) !== key)
+                                      );
+                                    } else if (res.error) {
+                                      alert(res.error);
+                                    }
+                                  }}
+                                  className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                  title="Eliminar artigo"
+                                >
+                                  <span className="material-symbols-outlined text-base">delete</span>
+                                </button>
+                              </div>
+                            </td>
                           </tr>
                         );
                       })
                     ) : (
                       <tr>
-                        <td colSpan={11} className="py-12 text-center text-on-surface-variant">
+                        <td colSpan={12} className="py-12 text-center text-on-surface-variant">
                           <span className="material-symbols-outlined text-4xl text-outline-variant mb-2 block">
                             medication
                           </span>
@@ -2007,6 +2119,213 @@ export default function ConfiguracaoTabs({
             </div>
 
             {/* Modal de Confirmação para Limpar Artigos */}
+            {editingArtigo && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-6 w-full max-w-lg shadow-xl space-y-4">
+                  <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
+                    <h4 className="text-base font-bold text-on-surface flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sermail-green">edit</span>
+                      Editar Artigo ({editingArtigo.artigo_cli || editingArtigo.artigo_id})
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setEditingArtigo(null)}
+                      className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-base">close</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Artigo CLI</label>
+                      <input
+                        type="text"
+                        value={editingArtigo.artigo_cli || ''}
+                        readOnly
+                        className="w-full px-3 py-2 bg-slate-100 border border-slate-300 rounded-xl font-mono text-slate-600 cursor-not-allowed"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Código Artigo</label>
+                      <input
+                        type="text"
+                        value={editingArtigo.artigo_id}
+                        onChange={(e) => setEditingArtigo({ ...editingArtigo, artigo_id: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Cli Primavera</label>
+                      <input
+                        type="text"
+                        value={editingArtigo.cli_primavera || ''}
+                        onChange={(e) => setEditingArtigo({ ...editingArtigo, cli_primavera: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-on-surface-variant mb-1">Descrição</label>
+                      <input
+                        type="text"
+                        value={editingArtigo.descricao}
+                        onChange={(e) => setEditingArtigo({ ...editingArtigo, descricao: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Tipo Artigo</label>
+                      <select
+                        value={editingArtigo.id_tipo_artigo || '80'}
+                        onChange={(e) => setEditingArtigo({ ...editingArtigo, id_tipo_artigo: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="80">80 (MH)</option>
+                        <option value="81">81 (DM)</option>
+                        <option value="82">82 (DC)</option>
+                        <option value="84">84 (SA)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Armazenamento</label>
+                      <select
+                        value={editingArtigo.tipo_armazenamento || 'TA'}
+                        onChange={(e) =>
+                          setEditingArtigo({
+                            ...editingArtigo,
+                            tipo_armazenamento: e.target.value as TipoArmazenamento,
+                          })
+                        }
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      >
+                        <option value="TA">TA (Ambiente)</option>
+                        <option value="TC">TC (Controlada)</option>
+                        <option value="TF">TF (2-8 ºC)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Família</label>
+                      <input
+                        type="text"
+                        value={editingArtigo.familia || ''}
+                        onChange={(e) => setEditingArtigo({ ...editingArtigo, familia: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">SubFamília</label>
+                      <input
+                        type="text"
+                        value={editingArtigo.subfamilia || ''}
+                        onChange={(e) => setEditingArtigo({ ...editingArtigo, subfamilia: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">PVA</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={editingArtigo.pva ?? 0}
+                        onChange={(e) => setEditingArtigo({ ...editingArtigo, pva: Number(e.target.value) })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-on-surface-variant mb-1">Valor Unitário</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={(editingArtigo as any).valor_unitario ?? 0}
+                        onChange={(e) =>
+                          setEditingArtigo({ ...editingArtigo, valor_unitario: Number(e.target.value) } as any)
+                        }
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 flex flex-wrap gap-4 pt-1">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingArtigo.tratamento_lote)}
+                          onChange={(e) => setEditingArtigo({ ...editingArtigo, tratamento_lote: e.target.checked })}
+                        />
+                        <span>Tratamento Lote</span>
+                      </label>
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingArtigo.tratamento_serie)}
+                          onChange={(e) => setEditingArtigo({ ...editingArtigo, tratamento_serie: e.target.checked })}
+                        />
+                        <span>Tratamento Série</span>
+                      </label>
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingArtigo.ativo)}
+                          onChange={(e) => setEditingArtigo({ ...editingArtigo, ativo: e.target.checked })}
+                        />
+                        <span>Ativo</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-3 border-t border-outline-variant/20">
+                    <button
+                      type="button"
+                      onClick={() => setEditingArtigo(null)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingEditArtigo}
+                      onClick={async () => {
+                        setSavingEditArtigo(true);
+                        try {
+                          const res = await atualizarArtigoAction({
+                            artigo_cli: editingArtigo.artigo_cli || editingArtigo.artigo_id,
+                            artigo_id: editingArtigo.artigo_id,
+                            descricao: editingArtigo.descricao,
+                            id_tipo_artigo: editingArtigo.id_tipo_artigo || '80',
+                            tipo_armazenamento: (editingArtigo.tipo_armazenamento || 'TA') as TipoArmazenamento,
+                            tratamento_lote: Boolean(editingArtigo.tratamento_lote),
+                            tratamento_serie: Boolean(editingArtigo.tratamento_serie),
+                            ativo: Boolean(editingArtigo.ativo),
+                            familia: editingArtigo.familia,
+                            subfamilia: editingArtigo.subfamilia,
+                            cli_primavera: editingArtigo.cli_primavera,
+                            pva: editingArtigo.pva ?? 0,
+                            valor_unitario: (editingArtigo as any).valor_unitario ?? 0,
+                          });
+                          if (res.success && res.artigo) {
+                            setArtigosList((prev) =>
+                              prev.map((item) =>
+                                (item.artigo_cli || item.artigo_id) ===
+                                (editingArtigo.artigo_cli || editingArtigo.artigo_id)
+                                  ? (res.artigo as Artigo)
+                                  : item
+                              )
+                            );
+                            setEditingArtigo(null);
+                          } else if (res.error) {
+                            alert(res.error);
+                          }
+                        } finally {
+                          setSavingEditArtigo(false);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-sermail-green hover:bg-sermail-green-dark text-white cursor-pointer disabled:opacity-50"
+                    >
+                      {savingEditArtigo ? 'A guardar...' : 'Guardar Alterações'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {confirmClearArtigosModal && (
               <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
                 <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">

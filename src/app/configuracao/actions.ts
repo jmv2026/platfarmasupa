@@ -490,7 +490,7 @@ export async function registarTodosArtigosStockAction(
   try {
     const { data, error } = await supabase
       .from('artigos')
-      .upsert(rows, { onConflict: 'artigo_id', ignoreDuplicates: true })
+      .upsert(rows, { onConflict: 'artigo_cli', ignoreDuplicates: true })
       .select();
 
     if (error) {
@@ -502,6 +502,249 @@ export async function registarTodosArtigosStockAction(
     revalidatePath('/dashboard');
 
     return { success: true, count: data?.length ?? rows.length, artigos: data || [] };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Erro inesperado';
+    return { success: false, error: msg };
+  }
+}
+
+export async function criarArtigosAPartirMovimentosLinhasAction(cliPrimaveraFilter?: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Sessão expirada. Inicie sessão como Administrador.' };
+  }
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  const { isAdmin } = checkUserRole(user, profile);
+  if (!isAdmin) {
+    return { success: false, error: 'Acesso negado: Apenas administradores podem criar artigos.' };
+  }
+
+  try {
+    let query = supabase
+      .from('movimentos_linhas')
+      .select('artigo_id, artigo_cli, descricao, tipo_artigo, familia, sub_familia, cli_primavera')
+      .not('artigo_id', 'is', null);
+
+    if (cliPrimaveraFilter && cliPrimaveraFilter.trim() !== '') {
+      query = query.eq('cli_primavera', cliPrimaveraFilter.trim());
+    }
+
+    const { data: movLinhas, error: movErr } = await query;
+    if (movErr) {
+      return { success: false, error: `Erro ao ler movimentos_linhas: ${movErr.message}` };
+    }
+
+    if (!movLinhas || movLinhas.length === 0) {
+      return { success: true, count: 0, artigos: [] };
+    }
+
+    const { data: tiposValidos } = await supabase
+      .from('tipos_artigo')
+      .select('id_tipo_artigo');
+    const validTipoSet = new Set(
+      (tiposValidos || []).map((t) => String(t.id_tipo_artigo).trim())
+    );
+    const defaultTipo = validTipoSet.has('80')
+      ? '80'
+      : Array.from(validTipoSet)[0] || '80';
+
+    const uniqueMap = new Map<string, {
+      artigo_id: string;
+      artigo_cli: string;
+      descricao: string;
+      id_tipo_artigo: string;
+      tipo_armazenamento: TipoArmazenamento;
+      tratamento_lote: boolean;
+      tratamento_serie: boolean;
+      pva: number;
+      ativo: boolean;
+      cli_primavera: string | null;
+      familia: string | null;
+      subfamilia: string | null;
+    }>();
+
+    for (const row of movLinhas) {
+      const artigoId = String(row.artigo_id || '').trim().toUpperCase();
+      if (!artigoId) continue;
+      const cliPrim = String(row.cli_primavera || '').trim();
+      const rawCli = String(row.artigo_cli || '').trim().toUpperCase();
+      const artigoCli = rawCli || `${cliPrim || '0000'}-${artigoId}`;
+
+      if (!uniqueMap.has(artigoCli)) {
+        const rawTipo = String(row.tipo_artigo || '').trim().toUpperCase();
+        const mappedTipo =
+          rawTipo === 'MH' ? '80' : rawTipo === 'DM' ? '81' : rawTipo === 'DC' ? '82' : rawTipo === 'SA' ? '84' : rawTipo;
+        const idTipoArtigo = validTipoSet.has(mappedTipo) ? mappedTipo : defaultTipo;
+
+        uniqueMap.set(artigoCli, {
+          artigo_id: artigoId,
+          artigo_cli: artigoCli,
+          descricao: String(row.descricao || artigoId).trim(),
+          id_tipo_artigo: idTipoArtigo,
+          tipo_armazenamento: 'TA',
+          tratamento_lote: true,
+          tratamento_serie: false,
+          pva: 0.0,
+          ativo: true,
+          cli_primavera: cliPrim || null,
+          familia: row.familia ? String(row.familia).trim() : null,
+          subfamilia: row.sub_familia ? String(row.sub_familia).trim() : null,
+        });
+      }
+    }
+
+    const rows = Array.from(uniqueMap.values());
+    if (rows.length === 0) {
+      return { success: true, count: 0, artigos: [] };
+    }
+
+    const { data: inserted, error: upsertErr } = await supabase
+      .from('artigos')
+      .upsert(rows, { onConflict: 'artigo_cli', ignoreDuplicates: true })
+      .select();
+
+    if (upsertErr) {
+      return { success: false, error: `Erro ao criar artigos: ${upsertErr.message}` };
+    }
+
+    revalidatePath('/configuracao');
+    revalidatePath('/pedidos');
+    revalidatePath('/dashboard');
+
+    return { success: true, count: inserted?.length ?? 0, artigos: inserted || [] };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Erro inesperado';
+    return { success: false, error: msg };
+  }
+}
+
+export async function atualizarArtigoAction(input: {
+  artigo_cli: string;
+  artigo_id: string;
+  descricao: string;
+  id_tipo_artigo: string;
+  tipo_armazenamento: TipoArmazenamento;
+  tratamento_lote: boolean;
+  tratamento_serie: boolean;
+  ativo: boolean;
+  familia?: string | null;
+  subfamilia?: string | null;
+  cli_primavera?: string | null;
+  pva?: number | null;
+  valor_unitario?: number | null;
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Sessão expirada. Inicie sessão como Administrador.' };
+  }
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  const { isAdmin } = checkUserRole(user, profile);
+  if (!isAdmin) {
+    return { success: false, error: 'Acesso negado: Apenas administradores podem editar artigos.' };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('artigos')
+      .update({
+        artigo_id: input.artigo_id.trim().toUpperCase(),
+        descricao: input.descricao.trim(),
+        id_tipo_artigo: input.id_tipo_artigo,
+        tipo_armazenamento: input.tipo_armazenamento,
+        tratamento_lote: input.tratamento_lote,
+        tratamento_serie: input.tratamento_serie,
+        ativo: input.ativo,
+        familia: input.familia?.trim() || null,
+        subfamilia: input.subfamilia?.trim() || null,
+        cli_primavera: input.cli_primavera?.trim() || null,
+        pva: input.pva !== undefined && input.pva !== null ? Number(input.pva) : 0,
+        valor_unitario:
+          input.valor_unitario !== undefined && input.valor_unitario !== null
+            ? Number(input.valor_unitario)
+            : 0,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('artigo_cli', input.artigo_cli)
+      .select()
+      .single();
+
+    if (error) {
+      return { success: false, error: `Erro ao atualizar artigo: ${error.message}` };
+    }
+
+    revalidatePath('/configuracao');
+    revalidatePath('/pedidos');
+    revalidatePath('/dashboard');
+
+    return { success: true, artigo: data };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Erro inesperado';
+    return { success: false, error: msg };
+  }
+}
+
+export async function eliminarArtigoAction(artigoCli: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: 'Sessão expirada. Inicie sessão como Administrador.' };
+  }
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  const { isAdmin } = checkUserRole(user, profile);
+  if (!isAdmin) {
+    return { success: false, error: 'Acesso negado: Apenas administradores podem eliminar artigos.' };
+  }
+
+  try {
+    const { error } = await supabase
+      .from('artigos')
+      .delete()
+      .eq('artigo_cli', artigoCli);
+
+    if (error) {
+      if (error.code === '23503') {
+        return {
+          success: false,
+          error: 'Não é possível eliminar este artigo porque já tem movimentos ou linhas de pedidos associados.',
+        };
+      }
+      return { success: false, error: `Erro ao eliminar artigo: ${error.message}` };
+    }
+
+    revalidatePath('/configuracao');
+    revalidatePath('/pedidos');
+    revalidatePath('/dashboard');
+
+    return { success: true };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Erro inesperado';
     return { success: false, error: msg };

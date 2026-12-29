@@ -113,34 +113,8 @@ export default function DashboardView({
   const [selectedClientId, setSelectedClientId] = useState<string>('todos');
   const [graficoAtivo, setGraficoAtivo] = useState<'pedidos' | 'top10' | 'faturacao' | 'faturacao_artigo' | 'kpi_rececoes'>('pedidos');
   const [visitedCharts, setVisitedCharts] = useState<Set<'pedidos' | 'top10' | 'faturacao' | 'faturacao_artigo' | 'kpi_rececoes'>>(() => new Set(['pedidos']));
-  const [currentDateTime, setCurrentDateTime] = useState<string>('');
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const graficoContainerRef = useRef<HTMLDivElement>(null);
-
-  // Relógio com data e hora atualizados em tempo real para a janela de informação
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const locale = language === 'en' ? 'en-GB' : language === 'es' ? 'es-ES' : 'pt-PT';
-      const datePart = now.toLocaleDateString(locale, {
-        weekday: 'long',
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      });
-      const timePart = now.toLocaleTimeString(locale, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
-      const formattedDate = datePart.charAt(0).toUpperCase() + datePart.slice(1);
-      setCurrentDateTime(`${formattedDate} • ${timePart}`);
-    };
-
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, [language]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -383,47 +357,10 @@ export default function DashboardView({
         </div>
       </div>
 
-      {/* Barra de Informação (Banner com info ou fallback de Data/Hora) + Filtro por Cliente à extrema direita */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white border border-slate-200/90 rounded-2xl px-3 sm:px-4 py-2.5 shadow-2xs min-h-[48px]">
-        {/* Espaço à esquerda: Apresenta o banner se info estiver preenchido, senão apresenta Data e Hora (ambos com fundo cor lima) */}
-        {effectiveClientObj?.info && effectiveClientObj.info.trim().length > 0 ? (
-          <div className="flex items-center gap-3 bg-gradient-to-r from-lime-200 via-lime-300/90 to-lime-200 border border-lime-400 rounded-xl px-3.5 py-2.5 text-slate-950 shadow-2xs flex-1 min-w-0 overflow-hidden relative">
-            <div className="w-8 h-8 rounded-lg bg-sermail-green-dark text-lime-300 flex items-center justify-center shrink-0 shadow-2xs z-10 border border-emerald-950/20">
-              <span className="material-symbols-outlined text-lg">campaign</span>
-            </div>
-            <div className="flex-1 min-w-0 overflow-hidden relative flex items-center">
-              <div className="animate-marquee-seamless hover:[animation-play-state:paused] cursor-default flex items-center">
-                {[0, 1, 2, 3].map((copyIdx) => (
-                  <div
-                    key={copyIdx}
-                    className="flex items-center gap-8 pr-8 shrink-0 select-none"
-                    aria-hidden={copyIdx > 0 ? 'true' : undefined}
-                  >
-                    <span className="text-sm sm:text-base lg:text-lg font-bold text-slate-950 tracking-tight">
-                      {effectiveClientObj.info}
-                    </span>
-                    <span className="text-emerald-800 text-xs font-black">•</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3 bg-gradient-to-r from-lime-200 via-lime-300/90 to-lime-200 border border-lime-400 rounded-xl px-3.5 py-2 text-slate-950 shadow-2xs flex-1 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-sermail-green-dark text-lime-300 border border-emerald-950/20 flex items-center justify-center shrink-0 shadow-2xs">
-              <span className="material-symbols-outlined text-lg">schedule</span>
-            </div>
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-sm sm:text-base lg:text-lg font-bold text-slate-950 tracking-tight font-headline truncate">
-                {currentDateTime || 'A carregar data e hora...'}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Filtro por Cliente (apenas Admin/Gestor) */}
-        {isManagerOrAdmin && (
-          <div className="flex items-center justify-between md:justify-start gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-2xs shrink-0 w-full md:w-auto md:ml-auto">
+      {/* Filtro por Cliente (apenas Admin/Gestor) */}
+      {isManagerOrAdmin && (
+        <div className="flex justify-end">
+          <div className="flex items-center justify-between md:justify-start gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-2xs shrink-0 w-full md:w-auto">
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="material-symbols-outlined text-sermail-green text-base">filter_alt</span>
               <label htmlFor="dashboard-client-select" className="text-xs font-bold text-slate-700 whitespace-nowrap">
@@ -444,8 +381,8 @@ export default function DashboardView({
               ))}
             </select>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* KPIs Grid (6 Indicadores superiores compactos a 2/3 da altura com elegância e alto contraste) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 items-stretch">
