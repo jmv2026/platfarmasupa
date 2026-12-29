@@ -34,6 +34,7 @@ export default function ImportacaoStockTab({
     message: string;
   } | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearClientSigla, setClearClientSigla] = useState<string>('todos');
   const [existingCount, setExistingCount] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const rowsPerPage = 15;
@@ -192,7 +193,9 @@ export default function ImportacaoStockTab({
     setClearingLoading(true);
     setFeedback(null);
     try {
-      const res = await limparStockAction();
+      const res = await limparStockAction(
+        clearClientSigla === 'todos' ? undefined : clearClientSigla
+      );
       if (res.success) {
         setFeedback({
           type: 'success',
@@ -679,11 +682,29 @@ export default function ImportacaoStockTab({
               <h4 className="text-base font-bold font-headline">Limpar Tabela Stock</h4>
             </div>
             <p className="text-xs text-on-surface-variant leading-relaxed">
-              Tem a certeza de que deseja apagar todos os registos da tabela{' '}
-              <code className="font-mono font-bold text-rose-700">public.stock</code>? Esta
-              ação é irreversível e removerá todos os saldos de stock atualmente
-              armazenados nesta tabela.
+              Tem a certeza de que deseja apagar{' '}
+              {clearClientSigla === 'todos'
+                ? 'todos os registos da tabela'
+                : `os registos do cliente ${clearClientSigla} na tabela`}{' '}
+              <code>stock</code>?
             </p>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                Selecionar Cliente a Limpar
+              </label>
+              <select
+                value={clearClientSigla}
+                onChange={(e) => setClearClientSigla(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900"
+              >
+                <option value="todos">Todos os Clientes</option>
+                {(clients || []).map((c) => (
+                  <option key={c.id} value={c.sigla}>
+                    {c.sigla} - {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/20">
               <button
                 type="button"
