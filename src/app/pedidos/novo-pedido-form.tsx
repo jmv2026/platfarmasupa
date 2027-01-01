@@ -932,22 +932,23 @@ export default function NovoPedidoForm({
                     </div>
 
                     {/* Código Postal */}
-                    <div className="sm:col-span-4">
+                    <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold text-on-surface mb-1">
                         {t.pedidos.postalCode} <span className="text-rose-600">*</span>
                       </label>
                       <input
                         type="text"
+                        maxLength={15}
                         value={codigoPostal}
                         onChange={(e) => setCodigoPostal(e.target.value)}
                         placeholder="1649-035"
-                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full max-w-[16ch] bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
 
                     {/* Localidade */}
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-6 sm:-ml-20">
                       <label className="block text-xs font-semibold text-on-surface mb-1">
                         {t.pedidos.city} <span className="text-rose-600">*</span>
                       </label>
@@ -956,41 +957,42 @@ export default function NovoPedidoForm({
                         value={localidade}
                         onChange={(e) => setLocalidade(e.target.value)}
                         placeholder="Lisboa"
-                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full max-w-[calc(100%-190px)] bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
 
-                    {/* País */}
-                    <div className="sm:col-span-3">
-                      <label className="block text-xs font-semibold text-on-surface mb-1">
-                        {t.pedidos.country}
-                      </label>
-                      <input
-                        type="text"
-                        value={pais}
-                        onChange={(e) => setPais(e.target.value)}
-                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
-                      />
-                    </div>
-                    {/* Classificação do Destino */}
-                    <div className="sm:col-span-12">
-                      <label className="block text-xs font-semibold text-on-surface mb-1 flex items-center gap-1">
-                        <span className="material-symbols-outlined text-xs text-secondary">label</span>
-                        {t.pedidos.classificaDestino} <span className="text-rose-600">*</span>
-                      </label>
-                      <select
-                        value={classificaDestino}
-                        onChange={(e) => setClassificaDestino(e.target.value)}
-                        className="w-full max-w-[220px] bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
-                        required
-                      >
-                        {CLASSIFICACOES_DESTINO.map((cl) => (
-                          <option key={cl} value={cl}>
-                            {cl}
-                          </option>
-                        ))}
-                      </select>
+                    {/* País + Classificação do Destino */}
+                    <div className="sm:col-span-4 sm:-ml-48 flex items-end gap-3">
+                      <div className="w-1/2">
+                        <label className="block text-xs font-semibold text-on-surface mb-1">
+                          {t.pedidos.country}
+                        </label>
+                        <input
+                          type="text"
+                          value={pais}
+                          onChange={(e) => setPais(e.target.value)}
+                          className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        />
+                      </div>
+                      <div className="w-1/2">
+                        <label className="block text-xs font-semibold text-on-surface mb-1 flex items-center gap-1">
+                          <span className="material-symbols-outlined text-xs text-secondary">label</span>
+                          {t.pedidos.classificaDestino} <span className="text-rose-600">*</span>
+                        </label>
+                        <select
+                          value={classificaDestino}
+                          onChange={(e) => setClassificaDestino(e.target.value)}
+                          className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
+                          required
+                        >
+                          {CLASSIFICACOES_DESTINO.map((cl) => (
+                            <option key={cl} value={cl}>
+                              {cl}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1501,7 +1503,7 @@ export default function NovoPedidoForm({
                         value={novoDestinoForm.localidade}
                         onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, localidade: e.target.value })}
                         placeholder="Lisboa"
-                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full max-w-[calc(100%-190px)] bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
