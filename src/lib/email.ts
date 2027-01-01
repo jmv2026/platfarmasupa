@@ -410,8 +410,11 @@ export async function enviarEmailConfirmacaoPedido(dados: EmailPedidoDados): Pro
     new Set([userEmail, adminNotification, defaultAdmin].filter((email) => email && email.includes('@')))
   );
 
-  const fromEmail = process.env.RESEND_FROM_EMAIL || 'Plataforma Farma <noreplay@platfarma.sermaildev.cloud>';
-  const subject = `[Plataforma Farma] Pedido Registado: ${dados.nr_pedido} - ${dados.nome_destinatario}`;
+  const rawFrom = process.env.RESEND_FROM_EMAIL || 'noreplay@platfarma.sermaildev.cloud';
+  const emailAddressMatch = rawFrom.match(/<([^>]+)>/);
+  const fromAddress = emailAddressMatch ? emailAddressMatch[1] : rawFrom;
+  const fromEmail = `Confirmação de Pedido <${fromAddress}>`;
+  const subject = `Confirmação de Pedido: ${dados.nr_pedido} - ${dados.nome_destinatario}`;
   const html = gerarEmailPedidoHtml(dados);
   const text = gerarEmailPedidoTexto(dados);
 
@@ -495,60 +498,8 @@ export async function enviarEmailTemplatePedidoAdmin(
   const filename = `Template-Pedidos_${dados.nr_pedido}.xlsx`;
   const subject = `[Plataforma Farma] Ficheiro Template Pedido: ${dados.nr_pedido} (${dados.cliente_sigla})`;
 
-  const extraNames =
-    dados.anexosExtras && dados.anexosExtras.length > 0
-      ? dados.anexosExtras.map((a) => a.filename).join(', ')
-      : '';
-
-  const html = `
-<!DOCTYPE html>
-<html lang="pt">
-<head>
-  <meta charset="utf-8">
-  <title>Template Pedido ${dados.nr_pedido}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #334155;">
-  <div style="max-width: 600px; margin: 24px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);">
-    <div style="background: linear-gradient(135deg, #064e3b 0%, #047857 100%); padding: 24px 28px; color: #ffffff;">
-      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.9; margin-bottom: 6px;">
-        Plataforma Farma • Processamento de Pedidos
-      </div>
-      <h2 style="margin: 0; font-size: 20px; font-weight: 700;">Ficheiro de Importação do Pedido ${dados.nr_pedido}</h2>
-    </div>
-    <div style="padding: 24px 28px; font-size: 14px; line-height: 1.6;">
-      <p style="margin-top: 0;">Segue em anexo o ficheiro Excel gerado a partir do modelo <strong>Template-Pedidos.xlsx</strong> referente ao pedido:</p>
-      <ul style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px 14px 34px; margin: 16px 0;">
-        <li><strong>Nº Pedido (Nr.Documento Ext):</strong> ${dados.nr_pedido}</li>
-        <li><strong>Cliente:</strong> ${dados.cliente_nome} (${dados.cliente_sigla})</li>
-        <li><strong>Destinatário:</strong> ${dados.nome_destinatario}</li>
-        <li><strong>Data do Pedido:</strong> ${new Date(dados.data_pedido).toLocaleDateString('pt-PT')}</li>
-        <li><strong>Total de Linhas:</strong> ${dados.linhas.length}</li>
-      </ul>
-      <p style="margin-bottom: 0; font-size: 13px; color: #166534;">
-        📎 <strong>Anexo:</strong> <span style="font-family: monospace;">${filename}</span>
-      </p>
-      ${
-        extraNames
-          ? `<p style="margin-top: 6px; margin-bottom: 0; font-size: 13px; color: #166534;">
-              📎 <strong>Documentos Anexados (${dados.anexosExtras?.length}):</strong> <span style="font-family: monospace;">${extraNames}</span>
-            </p>`
-          : ''
-      }
-    </div>
-  </div>
-</body>
-</html>
-  `.trim();
-
-  const text = [
-    `PLATAFORMA FARMA - FICHEIRO TEMPLATE PEDIDO (${dados.nr_pedido})`,
-    `Cliente: ${dados.cliente_nome} (${dados.cliente_sigla})`,
-    `Destinatário: ${dados.nome_destinatario}`,
-    `Data do Pedido: ${dados.data_pedido}`,
-    `Total de Linhas: ${dados.linhas.length}`,
-    `Anexo: ${filename}`,
-    ...(extraNames ? [`Documentos Anexados: ${extraNames}`] : []),
-  ].join('\n');
+  const html = gerarEmailPedidoHtml(dados);
+  const text = gerarEmailPedidoTexto(dados);
 
   const attachmentsList: { filename: string; content: Buffer; contentType?: string }[] = [];
   try {

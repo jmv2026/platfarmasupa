@@ -89,7 +89,9 @@ export default function NovoPedidoForm({
 
   // Estados do Editor de Linhas
   const [selectedArtigoId, setSelectedArtigoId] = useState<string>('');
+  const [artigoDropdownOpen, setArtigoDropdownOpen] = useState<boolean>(false);
   const [selectedLote, setSelectedLote] = useState<string>('');
+  const [loteDropdownOpen, setLoteDropdownOpen] = useState<boolean>(false);
   const [quantidade, setQuantidade] = useState<number>(1);
 
   // Lista de Linhas do Pedido
@@ -692,11 +694,11 @@ export default function NovoPedidoForm({
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* PAINEL SUPERIOR: Janela 1 (Dados do Pedido) + Janela 2 (Destino / Destinatário) Lado a Lado */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="flex flex-col gap-3">
             {/* JANELA 1: DADOS DO PEDIDO (Esquerda, 4 colunas) */}
-            <div className="lg:col-span-4 bg-surface-container/20 border border-outline-variant/30 rounded-xl p-5 flex flex-col justify-between space-y-4">
+            <div className="lg:col-span-4 bg-surface-container/20 border border-emerald-600/60 rounded-xl p-3 flex flex-col justify-between space-y-2">
               <div>
-                <div className="flex items-center gap-2 pb-3 mb-4 border-b border-outline-variant/20">
+                <div className="flex items-center gap-2 pb-2 mb-2 border-b border-outline-variant/20">
                   <div className="w-7 h-7 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-base">domain</span>
                   </div>
@@ -705,7 +707,7 @@ export default function NovoPedidoForm({
                   </h3>
                 </div>
 
-                <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
                     <label className="block text-xs font-semibold text-on-surface mb-1">
                       {t.pedidos.client} <span className="text-rose-600">*</span>
@@ -715,7 +717,7 @@ export default function NovoPedidoForm({
                       <select
                         value={selectedClientId}
                         onChange={(e) => handleClientChange(e.target.value)}
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
                         required
                       >
                         {clients.map((c) => (
@@ -731,7 +733,7 @@ export default function NovoPedidoForm({
                           readOnly
                           disabled
                           value={`[${associatedClient.sigla}] ${associatedClient.name}`}
-                          className="w-full bg-surface-container/70 border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface font-semibold cursor-not-allowed select-none opacity-90 shadow-inner"
+                          className="w-full bg-surface-container/70 border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface font-semibold cursor-not-allowed select-none opacity-90 shadow-inner"
                         />
                       </div>
                     ) : (
@@ -751,37 +753,32 @@ export default function NovoPedidoForm({
                       value={refDocumento}
                       onChange={(e) => setRefDocumento(e.target.value)}
                       placeholder={t.pedidos.docRefPlaceholder}
-                      className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                      className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface mb-1">
+                  <div className="flex flex-col items-end">
+                    <label className="w-1/2 block text-xs font-semibold text-on-surface mb-1">
                       {t.pedidos.deliveryDate}
                     </label>
                     <input
                       type="date"
                       value={dataEntrega}
                       onChange={(e) => setDataEntrega(e.target.value)}
-                      className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                      className="w-1/2 bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Informação contextual do cliente selecionado */}
-              {selectedClient && (
-                <div className="pt-3 border-t border-outline-variant/20 flex items-center justify-between text-[11px] text-on-surface-variant">
-                  <span className="font-medium">Cliente ativo:</span>
-                  <span className="font-bold text-secondary">[{selectedClient.sigla}] {selectedClient.name}</span>
-                </div>
-              )}
+
             </div>
 
             {/* JANELA 2: DESTINO / DESTINATÁRIO (Direita, 8 colunas) */}
-            <div className="lg:col-span-8 bg-surface-container/20 border border-outline-variant/30 rounded-xl p-5 space-y-4 flex flex-col justify-between">
+            <div className="lg:col-span-8 bg-surface-container/20 border border-emerald-600/60 rounded-xl pt-2 px-4 pb-3 space-y-1 flex flex-col">
               <div>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-outline-variant/20">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-outline-variant/20">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
                       <span className="material-symbols-outlined text-base">local_shipping</span>
@@ -808,12 +805,8 @@ export default function NovoPedidoForm({
 
                 <div className="space-y-3.5">
                   {/* Caixa de Seleção Rápida: Código Manual + Pull-Down */}
-                  <div className="p-3 bg-surface-container/60 rounded-lg border border-outline-variant/30 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider flex items-center gap-1">
-                        <span className="material-symbols-outlined text-xs text-secondary">bookmark</span>
-                        {t.pedidos.destination} ({clientDestinos.length})
-                      </label>
+                  <div className="p-3 bg-surface-container/60 rounded-lg border border-emerald-600/40 space-y-2">
+                    <div className="flex items-center justify-end">
 
                       {selectedDestinoObj && (
                         <div className="flex items-center gap-1.5">
@@ -829,7 +822,7 @@ export default function NovoPedidoForm({
                           <button
                             type="button"
                             onClick={() => handleSelectDestino('')}
-                            className="px-1.5 py-0.5 rounded text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/30 transition-colors flex items-center gap-0.5 cursor-pointer"
+                            className="px-1.5 py-0.5 rounded text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-emerald-600/40 transition-colors flex items-center gap-0.5 cursor-pointer"
                             title={t.common.cancel}
                           >
                             <span className="material-symbols-outlined text-xs">clear</span>
@@ -867,7 +860,7 @@ export default function NovoPedidoForm({
                                 ? 'border-emerald-500 ring-1 ring-emerald-500 bg-emerald-50/20 text-emerald-900'
                                 : codigoNotFound && inputCodigoDestino
                                 ? 'border-amber-500 focus:ring-amber-500 text-amber-900'
-                                : 'border-outline-variant/40 focus:ring-secondary'
+                                : 'border-emerald-600/50 focus:ring-secondary'
                             }`}
                           />
                           {selectedDestinoObj && (
@@ -893,7 +886,7 @@ export default function NovoPedidoForm({
                         <select
                           value={selectedDestinoId}
                           onChange={(e) => handleSelectDestino(e.target.value)}
-                          className="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-2.5 py-1.5 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
+                          className="w-full bg-surface-container-lowest border border-emerald-600/50 rounded-lg px-2.5 py-1.5 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
                         >
                           <option value="">-- {t.pedidos.selectDestination} --</option>
                           {clientDestinos.map((d) => (
@@ -907,9 +900,9 @@ export default function NovoPedidoForm({
                   </div>
 
                   {/* Campos Detalhados do Destinatário */}
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                     {/* Nome do Destinatário */}
-                    <div className="sm:col-span-7">
+                    <div className="sm:col-span-6">
                       <label className="block text-xs font-semibold text-on-surface mb-1">
                         {t.pedidos.recipientName} <span className="text-rose-600">*</span>
                       </label>
@@ -918,33 +911,13 @@ export default function NovoPedidoForm({
                         value={nomeDestinatario}
                         onChange={(e) => setNomeDestinatario(e.target.value)}
                         placeholder="Ex: Farmácia Central de Lisboa / Hospital Santa Maria"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
                         required
                       />
                     </div>
 
-                    {/* Classificação do Destino */}
-                    <div className="sm:col-span-5">
-                      <label className="block text-xs font-semibold text-on-surface mb-1 flex items-center gap-1">
-                        <span className="material-symbols-outlined text-xs text-secondary">label</span>
-                        {t.pedidos.classificaDestino} <span className="text-rose-600">*</span>
-                      </label>
-                      <select
-                        value={classificaDestino}
-                        onChange={(e) => setClassificaDestino(e.target.value)}
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
-                        required
-                      >
-                        {CLASSIFICACOES_DESTINO.map((cl) => (
-                          <option key={cl} value={cl}>
-                            {cl}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
                     {/* Morada de Entrega */}
-                    <div className="sm:col-span-12">
+                    <div className="sm:col-span-6">
                       <label className="block text-xs font-semibold text-on-surface mb-1">
                         {t.pedidos.address} <span className="text-rose-600">*</span>
                       </label>
@@ -953,7 +926,7 @@ export default function NovoPedidoForm({
                         value={morada}
                         onChange={(e) => setMorada(e.target.value)}
                         placeholder="Ex: Av. Professor Egas Moniz, Edifício Principal"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
@@ -968,7 +941,7 @@ export default function NovoPedidoForm({
                         value={codigoPostal}
                         onChange={(e) => setCodigoPostal(e.target.value)}
                         placeholder="1649-035"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
@@ -983,7 +956,7 @@ export default function NovoPedidoForm({
                         value={localidade}
                         onChange={(e) => setLocalidade(e.target.value)}
                         placeholder="Lisboa"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
@@ -997,8 +970,27 @@ export default function NovoPedidoForm({
                         type="text"
                         value={pais}
                         onChange={(e) => setPais(e.target.value)}
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                       />
+                    </div>
+                    {/* Classificação do Destino */}
+                    <div className="sm:col-span-12">
+                      <label className="block text-xs font-semibold text-on-surface mb-1 flex items-center gap-1">
+                        <span className="material-symbols-outlined text-xs text-secondary">label</span>
+                        {t.pedidos.classificaDestino} <span className="text-rose-600">*</span>
+                      </label>
+                      <select
+                        value={classificaDestino}
+                        onChange={(e) => setClassificaDestino(e.target.value)}
+                        className="w-full max-w-[220px] bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
+                        required
+                      >
+                        {CLASSIFICACOES_DESTINO.map((cl) => (
+                          <option key={cl} value={cl}>
+                            {cl}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 </div>
@@ -1024,7 +1016,7 @@ export default function NovoPedidoForm({
           </div>
 
           {/* SECÇÃO 3: Adição de Linhas do Pedido (com FEFO Inteligente) */}
-          <div className="space-y-4 pt-4 border-t border-outline-variant/20 bg-surface-container/30 p-5 rounded-xl border border-outline-variant/30">
+          <div className="space-y-4 pt-4 border-t border-outline-variant/20 bg-surface-container/30 p-5 rounded-xl border border-emerald-600/40">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-base">medication</span>
@@ -1054,21 +1046,59 @@ export default function NovoPedidoForm({
                       handleSelectArtigo(exactMatch ? exactMatch.id : val);
                     }}
                     placeholder="Código..."
-                    className="w-32 sm:w-36 bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary shrink-0"
+                    className="w-32 sm:w-36 bg-surface-container-lowest border border-emerald-600/50 rounded-lg px-3 py-2 text-xs font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary shrink-0"
                     title="Introduza diretamente o código do artigo"
                   />
-                  <select
-                    value={selectedArtigoId}
-                    onChange={(e) => handleSelectArtigo(e.target.value)}
-                    className="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary cursor-pointer"
-                  >
-                    <option value="">-- {t.pedidos.selectArticle} --</option>
-                    {availableArtigos.map((art) => (
-                      <option key={art.id} value={art.id}>
-                        {art.descricao ? `${art.codigo}\u00A0\u00A0-\u00A0\u00A0${art.descricao}` : art.codigo}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setArtigoDropdownOpen((o) => !o)}
+                      className="w-full min-h-[36px] bg-surface-container-lowest border border-emerald-600/50 rounded-lg px-3 py-1.5 text-xs text-on-surface text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-secondary cursor-pointer"
+                    >
+                      <span className="whitespace-normal break-words leading-snug line-clamp-3 flex-1">
+                        {selectedArtigoId
+                          ? (() => {
+                              const found = availableArtigos.find((a) => a.id === selectedArtigoId);
+                              return found?.descricao
+                                ? `${found.codigo} - ${found.descricao}`
+                                : selectedArtigoId;
+                            })()
+                          : `-- ${t.pedidos.selectArticle} --`}
+                      </span>
+                      <span className="material-symbols-outlined text-sm text-on-surface-variant shrink-0">
+                        expand_more
+                      </span>
+                    </button>
+                    {artigoDropdownOpen && (
+                      <div className="absolute z-30 mt-1 w-full max-h-60 overflow-y-auto bg-surface-container-lowest border border-emerald-600/50 rounded-lg shadow-lg py-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleSelectArtigo('');
+                            setArtigoDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-3 py-1.5 text-xs text-on-surface-variant hover:bg-surface-container cursor-pointer"
+                        >
+                          -- {t.pedidos.selectArticle} --
+                        </button>
+                        {availableArtigos.map((art) => (
+                          <button
+                            key={art.id}
+                            type="button"
+                            onClick={() => {
+                              handleSelectArtigo(art.id);
+                              setArtigoDropdownOpen(false);
+                            }}
+                            className={`w-full text-left px-3 py-1.5 text-xs hover:bg-surface-container cursor-pointer whitespace-normal break-words leading-snug ${
+                              selectedArtigoId === art.id ? 'bg-emerald-50 font-semibold text-emerald-900' : 'text-on-surface'
+                            }`}
+                          >
+                            {art.descricao ? `${art.codigo} - ${art.descricao}` : art.codigo}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1077,24 +1107,50 @@ export default function NovoPedidoForm({
                 <label className="block text-xs font-semibold text-on-surface mb-1">
                   {t.pedidos.selectBatch}
                 </label>
-                <select
-                  value={selectedLote}
-                  onChange={(e) => setSelectedLote(e.target.value)}
-                  disabled={!selectedArtigoId || availableLotes.length === 0}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary disabled:opacity-50 cursor-pointer"
-                >
-                  {availableLotes.map((l, index) => (
-                    <option key={l.lote} value={l.lote || ''}>
-                      {index === 0 ? '⭐ [FEFO] ' : ''}{t.common.batch}: {l.lote} | {t.common.expiry}:{' '}
-                      {formatDate(l.validade)} | {t.stocks.colStockDisponivel}: {l.stock} un
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <button
+                    type="button"
+                    disabled={!selectedArtigoId || availableLotes.length === 0}
+                    onClick={() => setLoteDropdownOpen((o) => !o)}
+                    className="w-full min-h-[36px] bg-surface-container-lowest border border-emerald-600/50 rounded-lg px-3 py-1.5 text-xs text-on-surface text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-secondary disabled:opacity-50 cursor-pointer"
+                  >
+                    <span className="whitespace-normal break-words leading-snug line-clamp-3 flex-1">
+                      {currentLoteObj
+                        ? `${availableLotes.findIndex((l) => l.lote === currentLoteObj.lote) === 0 ? '⭐ [FEFO] ' : ''}${t.common.batch}: ${currentLoteObj.lote} | ${t.common.expiry}: ${formatDate(currentLoteObj.validade)} | ${t.stocks.colStockDisponivel}: ${currentLoteObj.stock} un`
+                        : availableLotes.length === 0
+                          ? '--'
+                          : `-- ${t.common.batch} --`}
+                    </span>
+                    <span className="material-symbols-outlined text-sm text-on-surface-variant shrink-0">
+                      expand_more
+                    </span>
+                  </button>
+                  {loteDropdownOpen && selectedArtigoId && availableLotes.length > 0 && (
+                    <div className="absolute z-30 mt-1 w-full max-h-60 overflow-y-auto bg-surface-container-lowest border border-emerald-600/50 rounded-lg shadow-lg py-1">
+                      {availableLotes.map((l, index) => (
+                        <button
+                          key={l.lote}
+                          type="button"
+                          onClick={() => {
+                            setSelectedLote(l.lote || '');
+                            setLoteDropdownOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-1.5 text-xs hover:bg-surface-container cursor-pointer whitespace-normal break-words leading-snug ${
+                            selectedLote === (l.lote || '') ? 'bg-emerald-50 font-semibold text-emerald-900' : 'text-on-surface'
+                          }`}
+                        >
+                          {index === 0 ? '⭐ [FEFO] ' : ''}{t.common.batch}: {l.lote} | {t.common.expiry}:{' '}
+                          {formatDate(l.validade)} | {t.stocks.colStockDisponivel}: {l.stock} un
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Quantidade */}
               <div className="lg:col-span-2">
-                <label className="block text-xs font-semibold text-on-surface mb-1">
+                <label className="block text-xs font-semibold text-on-surface mb-1 leading-tight whitespace-normal">
                   {t.pedidos.quantity} (Max: {currentLoteObj ? currentLoteObj.stock : 0})
                 </label>
                 <input
@@ -1104,7 +1160,7 @@ export default function NovoPedidoForm({
                   value={quantidade}
                   onChange={(e) => setQuantidade(Number(e.target.value))}
                   disabled={!currentLoteObj}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary disabled:opacity-50"
+                  className="w-full bg-surface-container-lowest border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary disabled:opacity-50"
                 />
               </div>
 
@@ -1131,7 +1187,7 @@ export default function NovoPedidoForm({
               </h4>
             </div>
 
-            <div className="overflow-x-auto border border-outline-variant/30 rounded-xl">
+            <div className="overflow-x-auto border border-emerald-600/40 rounded-xl">
               <table className="w-full text-left text-xs">
                 <thead className="bg-surface-container text-on-surface-variant font-semibold uppercase tracking-wider text-[10px]">
                   <tr>
@@ -1185,9 +1241,9 @@ export default function NovoPedidoForm({
 
           {/* SECÇÃO 5: Observações, Anexos & Submissão */}
           <div className="space-y-4 pt-4 border-t border-outline-variant/20">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
               {/* Janela Esquerda (1/2): Observações */}
-              <div className="bg-surface-container/20 border border-outline-variant/30 rounded-xl p-4 flex flex-col justify-between">
+              <div className="bg-surface-container/20 border border-emerald-600/40 rounded-xl p-4 flex flex-col justify-between">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <label className="text-xs font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-sm text-secondary">notes</span>
@@ -1199,12 +1255,12 @@ export default function NovoPedidoForm({
                   value={observacoes}
                   onChange={(e) => setObservacoes(e.target.value)}
                   placeholder={t.pedidos.notesPlaceholder}
-                  className="w-full flex-1 bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary resize-none"
+                  className="w-full flex-1 bg-surface-container-lowest border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary resize-none"
                 />
               </div>
 
               {/* Janela Direita (1/2): Anexação de Documentos (Storage: Documentos) */}
-              <div className="bg-surface-container/20 border border-outline-variant/30 rounded-xl p-4 flex flex-col justify-between space-y-2.5">
+              <div className="bg-surface-container/20 border border-emerald-600/40 rounded-xl p-4 flex flex-col justify-between space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-sm text-secondary">attach_file</span>
@@ -1219,7 +1275,7 @@ export default function NovoPedidoForm({
                       </span>
                     )}
                   </label>
-                  <span className="text-[10px] font-medium text-on-surface-variant bg-surface-container px-2 py-0.5 rounded border border-outline-variant/30">
+                  <span className="text-[10px] font-medium text-on-surface-variant bg-surface-container px-2 py-0.5 rounded border border-emerald-600/40">
                     PDF • XLSX/XLS • CSV/TXT • Imagem
                   </span>
                 </div>
@@ -1254,7 +1310,7 @@ export default function NovoPedidoForm({
                       return (
                         <div
                           key={`${file.name}-${idx}`}
-                          className="flex items-center justify-between gap-2 bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 text-xs"
+                          className="flex items-center justify-between gap-2 bg-surface-container-lowest border border-emerald-600/40 rounded-lg px-2.5 py-1.5 text-xs"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span
@@ -1283,7 +1339,7 @@ export default function NovoPedidoForm({
                     })}
                   </div>
                 ) : (
-                  <div className="text-[11px] text-on-surface-variant/80 italic bg-surface-container-lowest/60 border border-dashed border-outline-variant/30 rounded-lg px-3 py-2 text-center">
+                  <div className="text-[11px] text-on-surface-variant/80 italic bg-surface-container-lowest/60 border border-dashed border-emerald-600/40 rounded-lg px-3 py-2 text-center">
                     {language === 'pt'
                       ? 'Nenhum documento anexado ao pedido.'
                       : language === 'es'
@@ -1338,7 +1394,7 @@ export default function NovoPedidoForm({
         {/* MODAL: Criar Novo Destino */}
         {showNovoDestinoModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-            <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-5">
+            <div className="bg-surface-container-lowest border border-emerald-600/50 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-secondary">add_location_alt</span>
@@ -1383,7 +1439,7 @@ export default function NovoPedidoForm({
                       value={novoDestinoForm.nome}
                       onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, nome: e.target.value })}
                       placeholder="Ex: Farmácia Central de Lisboa / Hospital São João"
-                      className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
+                      className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
                       required
                     />
                   </div>
@@ -1396,7 +1452,7 @@ export default function NovoPedidoForm({
                     <select
                       value={novoDestinoForm.classifica_destino}
                       onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, classifica_destino: e.target.value })}
-                      className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
+                      className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary font-medium cursor-pointer"
                       required
                     >
                       {CLASSIFICACOES_DESTINO.map((cl) => (
@@ -1416,7 +1472,7 @@ export default function NovoPedidoForm({
                       value={novoDestinoForm.morada}
                       onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, morada: e.target.value })}
                       placeholder="Ex: Rua Direita, nº 123, 2º Esq"
-                      className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                      className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                       required
                     />
                   </div>
@@ -1431,7 +1487,7 @@ export default function NovoPedidoForm({
                         value={novoDestinoForm.codigo_postal}
                         onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, codigo_postal: e.target.value })}
                         placeholder="1000-001"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
@@ -1445,7 +1501,7 @@ export default function NovoPedidoForm({
                         value={novoDestinoForm.localidade}
                         onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, localidade: e.target.value })}
                         placeholder="Lisboa"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                         required
                       />
                     </div>
@@ -1459,7 +1515,7 @@ export default function NovoPedidoForm({
                         value={novoDestinoForm.nif}
                         onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, nif: e.target.value })}
                         placeholder="500000000"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                       />
                     </div>
 
@@ -1470,7 +1526,7 @@ export default function NovoPedidoForm({
                         value={novoDestinoForm.telefone}
                         onChange={(e) => setNovoDestinoForm({ ...novoDestinoForm, telefone: e.target.value })}
                         placeholder="210000000"
-                        className="w-full bg-surface-container border border-outline-variant/40 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
+                        className="w-full bg-surface-container border border-emerald-600/50 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-secondary"
                       />
                     </div>
                   </div>
@@ -1480,7 +1536,7 @@ export default function NovoPedidoForm({
                   <button
                     type="button"
                     onClick={() => setShowNovoDestinoModal(false)}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-outline-variant/30 transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-emerald-600/40 transition-colors cursor-pointer"
                   >
                     {t.common.cancel}
                   </button>
